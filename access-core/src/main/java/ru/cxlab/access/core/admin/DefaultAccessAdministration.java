@@ -1,22 +1,41 @@
 package ru.cxlab.access.core.admin;
 
 import java.time.Clock;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import ru.cxlab.access.core.account.Account;
 import ru.cxlab.access.core.account.AccountRepository;
 import ru.cxlab.access.core.account.LoginFormat;
 import ru.cxlab.access.core.audit.AuditEventType;
 import ru.cxlab.access.core.audit.AuditLog;
 import ru.cxlab.access.core.audit.AuditRecord;
-import ru.cxlab.access.core.rbac.HierarchyCycleException;
+import ru.cxlab.access.core.exception.InvalidLoginException;
+import ru.cxlab.access.core.exception.SodConflictException;
+import ru.cxlab.access.core.exception.UnknownAccountException;
+import ru.cxlab.access.core.exception.UnknownAttributeRuleException;
+import ru.cxlab.access.core.exception.UnknownRoleException;
+import ru.cxlab.access.core.exception.UnknownSodConstraintException;
+import ru.cxlab.access.core.policy.AttributeRule;
+import ru.cxlab.access.core.policy.AttributeRuleRepository;
+import ru.cxlab.access.core.exception.AccessAdministrationException;
+import ru.cxlab.access.core.exception.DuplicateAttributeRuleException;
+import ru.cxlab.access.core.exception.DuplicateLoginException;
+import ru.cxlab.access.core.exception.DuplicateRoleException;
+import ru.cxlab.access.core.exception.DuplicateSodConstraintException;
+import ru.cxlab.access.core.exception.HierarchyCycleException;
 import ru.cxlab.access.core.rbac.Permission;
 import ru.cxlab.access.core.rbac.Role;
 import ru.cxlab.access.core.rbac.RoleAssignmentRepository;
 import ru.cxlab.access.core.rbac.RoleRepository;
+import ru.cxlab.access.core.rbac.SodConstraint;
+import ru.cxlab.access.core.rbac.SodConstraintRepository;
+import ru.cxlab.access.core.rbac.SodKind;
 
 public final class DefaultAccessAdministration implements AccessAdministration {
 
@@ -26,14 +45,19 @@ public final class DefaultAccessAdministration implements AccessAdministration {
     private final AccountRepository accounts;
     private final RoleRepository roles;
     private final RoleAssignmentRepository assignments;
+    private final SodConstraintRepository sodConstraints;
+    private final AttributeRuleRepository attributeRules;
     private final AuditLog auditLog;
     private final Clock clock;
 
     public DefaultAccessAdministration(AccountRepository accounts, RoleRepository roles,
-            RoleAssignmentRepository assignments, AuditLog auditLog, Clock clock) {
+            RoleAssignmentRepository assignments, SodConstraintRepository sodConstraints,
+            AttributeRuleRepository attributeRules, AuditLog auditLog, Clock clock) {
         this.accounts = Objects.requireNonNull(accounts, "accounts");
         this.roles = Objects.requireNonNull(roles, "roles");
         this.assignments = Objects.requireNonNull(assignments, "assignments");
+        this.sodConstraints = Objects.requireNonNull(sodConstraints, "sodConstraints");
+        this.attributeRules = Objects.requireNonNull(attributeRules, "attributeRules");
         this.auditLog = Objects.requireNonNull(auditLog, "auditLog");
         this.clock = Objects.requireNonNull(clock, "clock");
     }
@@ -124,7 +148,15 @@ public final class DefaultAccessAdministration implements AccessAdministration {
         audited(actor, AuditEventType.ROLE_CHANGED, role(seniorRole), "inherit(" + juniorRole + ")", () -> {
             Role senior = requireRole(seniorRole);
             Role junior = requireRole(juniorRole);
+            if (senior.juniors().contains(junior)) {
+                return;
+            }
             senior.inherit(junior);
+            Optional<SodConstraint> violated = staticViolationInAssignments();
+            if (violated.isPresent()) {
+                senior.disinherit(junior);
+                throw new SodConflictException(violated.get().name());
+            }
             roles.save(senior);
         });
     }
@@ -144,6 +176,12 @@ public final class DefaultAccessAdministration implements AccessAdministration {
         audited(actor, AuditEventType.ROLE_ASSIGNED, account(accountId), "assign(" + roleName + ")", () -> {
             requireAccount(accountId);
             requireRole(roleName);
+            Set<String> candidate = new HashSet<>(assignments.rolesOf(accountId));
+            candidate.add(roleName);
+            Optional<SodConstraint> violated = staticViolation(candidate);
+            if (violated.isPresent()) {
+                throw new SodConflictException(violated.get().name());
+            }
             assignments.assign(accountId, roleName);
         });
     }
@@ -160,6 +198,80 @@ public final class DefaultAccessAdministration implements AccessAdministration {
     public Set<String> assignedRoles(String accountId) {
         requireAccount(accountId);
         return assignments.rolesOf(accountId);
+    }
+
+    @Override
+    public synchronized void addSodConstraint(String actor, SodConstraint constraint) {
+        Objects.requireNonNull(constraint, "constraint");
+        audited(actor, AuditEventType.SOD_CHANGED, sod(constraint.name()), "add(" + constraint.kind() + ")", () -> {
+            if (sodConstraints.findByName(constraint.name()).isPresent()) {
+                throw new DuplicateSodConstraintException(constraint.name());
+            }
+            constraint.roles().forEach(this::requireRole);
+            if (constraint.kind() == SodKind.STATIC) {
+                for (Set<String> assigned : assignments.findAll().values()) {
+                    if (constraint.isViolatedBy(resolve(assigned))) {
+                        throw new SodConflictException(constraint.name());
+                    }
+                }
+            }
+            sodConstraints.save(constraint);
+        });
+    }
+
+    @Override
+    public synchronized void removeSodConstraint(String actor, String constraintName) {
+        audited(actor, AuditEventType.SOD_CHANGED, sod(constraintName), "remove", () -> {
+            Objects.requireNonNull(constraintName, "constraintName");
+            if (sodConstraints.findByName(constraintName).isEmpty()) {
+                throw new UnknownSodConstraintException(constraintName);
+            }
+            sodConstraints.delete(constraintName);
+        });
+    }
+
+    @Override
+    public synchronized void addAttributeRule(String actor, AttributeRule rule) {
+        Objects.requireNonNull(rule, "rule");
+        audited(actor, AuditEventType.RULE_CHANGED, "rule:" + rule.name(), "add", () -> {
+            if (attributeRules.findByName(rule.name()).isPresent()) {
+                throw new DuplicateAttributeRuleException(rule.name());
+            }
+            attributeRules.save(rule);
+        });
+    }
+
+    @Override
+    public synchronized void removeAttributeRule(String actor, String ruleName) {
+        audited(actor, AuditEventType.RULE_CHANGED, "rule:" + ruleName, "remove", () -> {
+            Objects.requireNonNull(ruleName, "ruleName");
+            if (attributeRules.findByName(ruleName).isEmpty()) {
+                throw new UnknownAttributeRuleException(ruleName);
+            }
+            attributeRules.delete(ruleName);
+        });
+    }
+
+    private Optional<SodConstraint> staticViolation(Set<String> roleNames) {
+        Set<Role> resolved = resolve(roleNames);
+        return sodConstraints.findAll().stream()
+                .filter(constraint -> constraint.kind() == SodKind.STATIC)
+                .filter(constraint -> constraint.isViolatedBy(resolved))
+                .findFirst();
+    }
+
+    private Optional<SodConstraint> staticViolationInAssignments() {
+        return assignments.findAll().values().stream()
+                .map(this::staticViolation)
+                .flatMap(Optional::stream)
+                .findFirst();
+    }
+
+    private Set<Role> resolve(Set<String> roleNames) {
+        return roleNames.stream()
+                .map(roles::findByName)
+                .flatMap(Optional::stream)
+                .collect(Collectors.toSet());
     }
 
     private void audited(String actor, AuditEventType type, String object, String operation, Runnable action) {
@@ -203,6 +315,10 @@ public final class DefaultAccessAdministration implements AccessAdministration {
 
     private static String role(String roleName) {
         return "role:" + roleName;
+    }
+
+    private static String sod(String constraintName) {
+        return "sod:" + constraintName;
     }
 
     private static String changedAttributeNames(Map<String, String> before, Map<String, String> after) {

@@ -3,7 +3,9 @@ package ru.cxlab.access.core.admin;
 import java.util.Map;
 import java.util.Set;
 import ru.cxlab.access.core.account.Account;
+import ru.cxlab.access.core.policy.AttributeRule;
 import ru.cxlab.access.core.rbac.Permission;
+import ru.cxlab.access.core.rbac.SodConstraint;
 
 public interface AccessAdministration {
 
@@ -30,4 +32,12 @@ public interface AccessAdministration {
     void revokeRole(String actor, String accountId, String roleName);
 
     Set<String> assignedRoles(String accountId);
+
+    void addSodConstraint(String actor, SodConstraint constraint);
+
+    void removeSodConstraint(String actor, String constraintName);
+
+    void addAttributeRule(String actor, AttributeRule rule);
+
+    void removeAttributeRule(String actor, String ruleName);
 }

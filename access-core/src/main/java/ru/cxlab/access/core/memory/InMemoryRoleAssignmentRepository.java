@@ -44,4 +44,9 @@ public final class InMemoryRoleAssignmentRepository implements RoleAssignmentRep
         Objects.requireNonNull(accountId, "accountId");
         assignments.remove(accountId);
     }
+
+    @Override
+    public Map<String, Set<String>> findAll() {
+        return Map.copyOf(assignments);
+    }
 }

@@ -13,7 +13,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import ru.cxlab.access.core.account.AccountRepository;
 import ru.cxlab.access.core.exception.PolicyFileException;
 import ru.cxlab.access.core.rbac.Permission;
 import ru.cxlab.access.core.rbac.SodConstraint;
@@ -121,6 +123,18 @@ public final class PolicyFile {
             accounts.put(user.login(), id);
         }
         return accounts;
+    }
+
+    public Optional<Map<String, String>> applyIfAbsent(AccessAdministration admin, AccountRepository accounts,
+            String actor) {
+        Objects.requireNonNull(accounts, "accounts");
+        if (users.isEmpty()) {
+            throw new IllegalStateException("policy without [users] cannot be checked for a previous application");
+        }
+        if (users.stream().anyMatch(user -> accounts.findByLogin(user.login()).isPresent())) {
+            return Optional.empty();
+        }
+        return Optional.of(applyTo(admin, actor));
     }
 
     public Set<String> roleNames() {

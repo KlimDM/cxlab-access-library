@@ -6,6 +6,8 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
+import ru.cxlab.access.core.exception.HierarchyCycleException;
+import ru.cxlab.access.core.validation.Validation;
 
 public final class Role {
 
@@ -14,10 +16,7 @@ public final class Role {
     private volatile Set<Role> juniors = Set.of();
 
     public Role(String name) {
-        Objects.requireNonNull(name, "name");
-        if (name.isBlank()) {
-            throw new IllegalArgumentException("name must not be blank");
-        }
+        Validation.requireNonBlank(name, "name");
         this.name = name;
     }
 

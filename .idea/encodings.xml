@@ -5,6 +5,8 @@
     <file url="file://$PROJECT_DIR$/access-core/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/access-crypto/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/access-crypto/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/access-jdbc/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/access-jdbc/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/access-token/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/access-token/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/src/main/java" charset="UTF-8" />

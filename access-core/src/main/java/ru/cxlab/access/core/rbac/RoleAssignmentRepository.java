@@ -1,5 +1,6 @@
 package ru.cxlab.access.core.rbac;
 
+import java.util.Map;
 import java.util.Set;
 
 public interface RoleAssignmentRepository {
@@ -11,4 +12,6 @@ public interface RoleAssignmentRepository {
     Set<String> rolesOf(String accountId);
 
     void revokeAll(String accountId);
+
+    Map<String, Set<String>> findAll();
 }

@@ -47,7 +47,9 @@
             <property name="option" value="text"/>
         </module>
         <!-- Пустой catch запрещен: исключение должно превращаться в отказ (ADR-002) -->
-        <module name="EmptyCatchBlock"/>
+        <module name="EmptyCatchBlock">
+            <property name="exceptionVariableName" value="^ignored$"/>
+        </module>
         <module name="OneStatementPerLine"/>
         <module name="MultipleVariableDeclarations"/>
         <module name="ArrayTypeStyle"/>

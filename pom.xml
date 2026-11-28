@@ -16,6 +16,7 @@
         <module>access-crypto</module>
         <module>access-token</module>
         <module>access-core</module>
+        <module>access-jdbc</module>
     </modules>
 
     <properties>
@@ -24,6 +25,8 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
         <junit.version>5.11.4</junit.version>
+        <h2.version>2.2.224</h2.version>
+        <postgresql.version>42.7.4</postgresql.version>
 
         <maven-compiler-plugin.version>3.13.0</maven-compiler-plugin.version>
         <maven-surefire-plugin.version>3.5.2</maven-surefire-plugin.version>
@@ -52,6 +55,21 @@
                 <groupId>ru.cxlab</groupId>
                 <artifactId>access-core</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ru.cxlab</groupId>
+                <artifactId>access-jdbc</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.h2database</groupId>
+                <artifactId>h2</artifactId>
+                <version>${h2.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.postgresql</groupId>
+                <artifactId>postgresql</artifactId>
+                <version>${postgresql.version}</version>
             </dependency>
 
             <dependency>

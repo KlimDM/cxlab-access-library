@@ -13,7 +13,7 @@ import ru.cxlab.access.core.audit.AuditEventType;
 import ru.cxlab.access.core.audit.AuditLog;
 import ru.cxlab.access.core.audit.AuditRecord;
 import ru.cxlab.access.crypto.PasswordHasher;
-import ru.cxlab.access.crypto.RandomSource;
+import ru.cxlab.access.crypto.Randomness;
 import ru.cxlab.access.core.exception.AuthenticationFailedException;
 import ru.cxlab.access.core.validation.Validation;
 
@@ -28,7 +28,7 @@ public final class PasswordIdentityVerifier implements IdentityVerifier<Password
     private final String dummyHash;
 
     public PasswordIdentityVerifier(AccountRepository accounts, PasswordHasher hasher, LoginAttemptLimiter limiter,
-            AuditLog auditLog, Clock clock, RandomSource random) {
+            AuditLog auditLog, Clock clock, Randomness random) {
         this.accounts = Objects.requireNonNull(accounts, "accounts");
         this.hasher = Objects.requireNonNull(hasher, "hasher");
         this.limiter = Objects.requireNonNull(limiter, "limiter");

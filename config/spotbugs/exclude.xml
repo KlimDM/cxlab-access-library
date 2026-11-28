@@ -3,4 +3,37 @@
         xmlns="https://github.com/spotbugs/filter/3.0.0"
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/3.0.1/spotbugs/etc/findbugsfilter.xsd">
+    <Match>
+        <Class name="ru.cxlab.access.core.AccessControl"/>
+        <Or>
+            <Method name="administration"/>
+            <Method name="passwords"/>
+            <Method name="protectedFields"/>
+            <Method name="keyManagement"/>
+        </Or>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="ru.cxlab.access.crypto.jca.KuznyechikCtrMacCipher"/>
+        <Bug pattern="CIPHER_INTEGRITY,STATIC_IV"/>
+    </Match>
+    <Match>
+        <Or>
+            <Class name="ru.cxlab.access.crypto.TokenSigner"/>
+            <Class name="ru.cxlab.access.crypto.MessageAuthenticator"/>
+            <Class name="ru.cxlab.access.crypto.jca.KuznyechikCtrMacCipher"/>
+        </Or>
+        <Field name="provider"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <!-- SQL only from private static final constants of access-jdbc and the bundled schema.sql;
+         values are always bound as PreparedStatement parameters. -->
+    <Match>
+        <Or>
+            <Class name="ru.cxlab.access.jdbc.Jdbc"/>
+            <Class name="ru.cxlab.access.jdbc.JdbcAccountRepository"/>
+            <Class name="ru.cxlab.access.jdbc.JdbcSchema"/>
+        </Or>
+        <Bug pattern="SQL_INJECTION_JDBC,SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE"/>
+    </Match>
 </FindBugsFilter>

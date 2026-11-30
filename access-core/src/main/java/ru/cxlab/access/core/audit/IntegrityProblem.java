@@ -6,7 +6,5 @@ public enum IntegrityProblem {
 
     MAC_MISMATCH,
 
-    SEQUENCE_BROKEN,
-
-    TRUNCATED
+    SEQUENCE_BROKEN
 }

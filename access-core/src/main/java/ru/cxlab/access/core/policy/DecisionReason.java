@@ -12,5 +12,11 @@ public enum DecisionReason {
 
     ATTRIBUTE_RULE_FAILED,
 
-    EVALUATION_ERROR
+    EVALUATION_ERROR,
+
+    NO_ANNOTATION,
+
+    NO_RESOURCE_ID,
+
+    INVALID_REQUEST
 }

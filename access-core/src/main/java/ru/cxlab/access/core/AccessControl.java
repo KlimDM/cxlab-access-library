@@ -1,6 +1,7 @@
 package ru.cxlab.access.core;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -16,9 +17,9 @@ import ru.cxlab.access.core.audit.AuditLog;
 import ru.cxlab.access.core.audit.AuditRecord;
 import ru.cxlab.access.core.audit.AuditTrailStore;
 import ru.cxlab.access.core.audit.ChainedAuditLog;
-import ru.cxlab.access.core.audit.CheckpointStore;
 import ru.cxlab.access.core.audit.IntegrityReport;
 import ru.cxlab.access.core.data.KeyManagement;
+import ru.cxlab.access.core.data.ProtectedField;
 import ru.cxlab.access.core.data.ProtectedFields;
 import ru.cxlab.access.core.auth.DefaultPasswordPolicy;
 import ru.cxlab.access.core.auth.LoginAttemptLimiter;
@@ -30,7 +31,6 @@ import ru.cxlab.access.core.auth.PasswordService;
 import ru.cxlab.access.core.memory.InMemoryAccountRepository;
 import ru.cxlab.access.core.memory.InMemoryAttributeRuleRepository;
 import ru.cxlab.access.core.memory.InMemoryAuditTrailStore;
-import ru.cxlab.access.core.memory.InMemoryCheckpointStore;
 import ru.cxlab.access.core.memory.InMemoryRoleAssignmentRepository;
 import ru.cxlab.access.core.memory.InMemoryRoleRepository;
 import ru.cxlab.access.core.memory.InMemorySodConstraintRepository;
@@ -109,7 +109,7 @@ public final class AccessControl {
                 p.sodConstraints(), p.attributeRules(), p.auditLog(), p.clock());
         this.administration = new TokenAwareAdministration(core, tokens, sessions, p.auditLog(), p.clock());
         this.keyManagement = new KeyManagement(p.masterKeys(), p.auditLog(), p.clock());
-        this.protectedFields = p.crypto().profile() == CryptoProfile.INTERNATIONAL
+        this.protectedFields = p.crypto().profile() == CryptoProfile.DEFAULT
                 ? new ProtectedFields(p.crypto().envelope(p.masterKeys()), p.auditLog(), p.clock())
                 : null;
     }
@@ -149,6 +149,10 @@ public final class AccessControl {
         return protectedFields;
     }
 
+    public ProtectedField protectedField(String resourceType, String field) {
+        return new ProtectedField(protectedFields(), resourceType, field);
+    }
+
     public KeyManagement keyManagement() {
         return keyManagement;
     }
@@ -159,10 +163,6 @@ public final class AccessControl {
         auditLog.append(new AuditRecord(clock.instant(), AuditEventType.AUDIT_VERIFIED, actor, "audit-log",
                 "verify", report.summary()));
         return report;
-    }
-
-    public void checkpointAuditLog() {
-        chainedLog().checkpoint();
     }
 
     private ChainedAuditLog chainedLog() {
@@ -180,7 +180,8 @@ public final class AccessControl {
             String accountId = identityVerifier.verify(credentials);
             Session session = sessions.open(accountId);
             activateAssignedRoles(session);
-            return new LoginResult(tokens.issue(session), session.id(), accountId);
+            Instant expiresAt = clock.instant().plus(tokens.lifetime());
+            return new LoginResult(tokens.issue(session), session.id(), accountId, expiresAt);
         } finally {
             credentials.wipe();
         }
@@ -268,7 +269,6 @@ public final class AccessControl {
         private PasswordPolicy passwordPolicy;
         private MasterKeyStore masterKeys;
         private AuditTrailStore auditTrail;
-        private CheckpointStore checkpoints;
 
         private Builder() {
         }
@@ -280,11 +280,6 @@ public final class AccessControl {
 
         public Builder auditTrail(AuditTrailStore value) {
             this.auditTrail = Objects.requireNonNull(value, "auditTrail");
-            return this;
-        }
-
-        public Builder checkpoints(CheckpointStore value) {
-            this.checkpoints = Objects.requireNonNull(value, "checkpoints");
             return this;
         }
 
@@ -354,8 +349,7 @@ public final class AccessControl {
             MasterKeyStore resolvedKeys = masterKeys != null ? masterKeys : resolvedCrypto.ephemeralMasterKeyStore();
             AuditLog resolvedLog = auditLog != null ? auditLog : new ChainedAuditLog(
                     auditTrail != null ? auditTrail : new InMemoryAuditTrailStore(),
-                    checkpoints != null ? checkpoints : new InMemoryCheckpointStore(),
-                    resolvedKeys.authenticator("audit"), ChainedAuditLog.DEFAULT_CHECKPOINT_INTERVAL);
+                    resolvedKeys.authenticator("audit"));
             return new AccessControl(new Parts(
                     accounts != null ? accounts : new InMemoryAccountRepository(),
                     roles != null ? roles : new InMemoryRoleRepository(),

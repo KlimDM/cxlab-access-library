@@ -56,7 +56,7 @@ public record CryptoSettings(
      * @return настройки по умолчанию для международного профиля
      */
     public static CryptoSettings defaults() {
-        return defaults(CryptoProfile.INTERNATIONAL);
+        return defaults(CryptoProfile.DEFAULT);
     }
 
     /**

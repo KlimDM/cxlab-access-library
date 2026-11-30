@@ -2,6 +2,7 @@ package ru.cxlab.access.token;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Base64;
@@ -46,6 +47,10 @@ public final class TokenService {
         String result = ENCODER.encodeToString(payload) + "." + ENCODER.encodeToString(signer.sign(payload));
         store.recordIssued(token);
         return result;
+    }
+
+    public Duration lifetime() {
+        return settings.tokenLifetime();
     }
 
     public AccessToken verify(String token) {

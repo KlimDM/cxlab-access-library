@@ -12,16 +12,13 @@ import ru.cxlab.access.core.exception.AccessDeniedException;
 import ru.cxlab.access.core.policy.AccessRequest;
 import ru.cxlab.access.core.policy.AttributeProvider;
 import ru.cxlab.access.core.policy.Decision;
+import ru.cxlab.access.core.policy.DecisionReason;
 import ru.cxlab.access.core.policy.PublicAccess;
 import ru.cxlab.access.core.policy.RequiresAuthentication;
 import ru.cxlab.access.core.policy.RequiresPermission;
 import ru.cxlab.access.token.session.Session;
 
 public final class AccessEnforcer {
-
-    public static final String NO_ANNOTATION = "NO_ANNOTATION";
-    public static final String NO_RESOURCE_ID = "NO_RESOURCE_ID";
-    public static final String INVALID_REQUEST = "INVALID_REQUEST";
 
     private final AccessControl accessControl;
     private final AttributeProvider attributeProvider;
@@ -49,13 +46,14 @@ public final class AccessEnforcer {
         RequiresPermission requirement = method.getAnnotation(RequiresPermission.class);
         if (requirement == null) {
             throw deny(session, "method:" + method.getDeclaringClass().getSimpleName() + "." + method.getName(),
-                    "invoke", NO_ANNOTATION);
+                    "invoke", DecisionReason.NO_ANNOTATION);
         }
         String resourceId = null;
         if (!requirement.idParam().isEmpty()) {
             resourceId = pathParameters.apply(requirement.idParam());
             if (resourceId == null) {
-                throw deny(session, requirement.resource() + ":?", requirement.operation(), NO_RESOURCE_ID);
+                throw deny(session, requirement.resource() + ":?", requirement.operation(),
+                        DecisionReason.NO_RESOURCE_ID);
             }
         }
         AccessRequest request;
@@ -63,11 +61,11 @@ public final class AccessEnforcer {
             request = accessControl.request(attributeProvider, session, requirement.resource(), resourceId,
                     requirement.operation());
         } catch (IllegalArgumentException e) {
-            throw deny(session, requirement.resource() + ":?", requirement.operation(), INVALID_REQUEST);
+            throw deny(session, requirement.resource() + ":?", requirement.operation(), DecisionReason.INVALID_REQUEST);
         }
         Decision decision = accessControl.decisionPoint().decide(request);
         if (!decision.permitted()) {
-            throw new AccessDeniedException(decision.reason().name());
+            throw new AccessDeniedException(decision.reason());
         }
         return Optional.of(session);
     }
@@ -76,9 +74,9 @@ public final class AccessEnforcer {
         return accessControl.authenticate(token);
     }
 
-    private AccessDeniedException deny(Session session, String object, String operation, String reason) {
+    private AccessDeniedException deny(Session session, String object, String operation, DecisionReason reason) {
         auditLog.append(new AuditRecord(clock.instant(), AuditEventType.ACCESS_DECISION,
-                "account:" + session.accountId(), object, operation, "DENIED:" + reason));
+                "account:" + session.accountId(), object, operation, "DENIED:" + reason.name()));
         return new AccessDeniedException(reason);
     }
 }

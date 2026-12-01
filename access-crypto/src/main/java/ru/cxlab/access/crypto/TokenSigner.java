@@ -9,7 +9,7 @@ import java.util.Objects;
 import ru.cxlab.access.crypto.exception.CryptoException;
 
 /**
- * Электронная подпись токенов доступа (ФТ-5): подписывает закрытым ключом, проверяет открытым.
+ * Электронная подпись токенов доступа: подписывает закрытым ключом, проверяет открытым.
  * Алгоритм задает {@link CryptoServices} по профилю: ECDSA P-256 с SHA-256 или ГОСТ 34.10-2018 со Стрибогом.
  */
 public final class TokenSigner {

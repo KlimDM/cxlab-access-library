@@ -25,7 +25,7 @@ import ru.cxlab.access.crypto.keystore.MasterKeyStore;
 /**
  * Точка входа модуля: по выбранному профилю (международный или ГОСТ) создает все криптографические инструменты
  * библиотеки — хеширование паролей, шифр, подпись токенов, HMAC, хранилище мастер-ключей, конвертное шифрование.
- * Остальные модули получают инструменты только отсюда и не знают, какие алгоритмы стоят внутри (ADR-003).
+ * Остальные модули получают инструменты только отсюда и не знают, какие алгоритмы стоят внутри.
  */
 public final class CryptoServices {
 
@@ -48,7 +48,7 @@ public final class CryptoServices {
         PasswordHasher streebog = new Pbkdf2StreebogPasswordHasher(random, settings.pbkdf2Iterations());
         boolean gost = settings.profile() == CryptoProfile.GOST;
         // Новые хеши — алгоритмом своего профиля, проверка — обоими: после смены профиля
-        // старые пароли пользователей продолжают подходить (ФТ-15).
+        // старые пароли пользователей продолжают подходить.
         this.passwordHasher = new DelegatingPasswordHasher(gost ? streebog : argon2, List.of(argon2, streebog));
         this.cipher = gost ? new KuznyechikCtrMacCipher(random, bouncyCastle) : new AesGcmCipher(random);
     }

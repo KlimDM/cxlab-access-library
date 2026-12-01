@@ -52,7 +52,7 @@ class ChainedAuditLogTest {
     }
 
     @Test
-    @DisplayName("ФТ-18: нетронутая цепочка проходит проверку")
+    @DisplayName("Нетронутая цепочка проходит проверку")
     void intactChain() {
         fill(12);
 
@@ -64,7 +64,7 @@ class ChainedAuditLogTest {
     }
 
     @Test
-    @DisplayName("ФТ-18: изменение записи обнаруживается с точностью до номера")
+    @DisplayName("Изменение записи обнаруживается с точностью до номера")
     void modifiedEntryDetected() {
         fill(8);
         store.entries.set(3, store.entries.get(3).withRecord(record(4, "DENIED:NO_PERMISSION")));
@@ -78,7 +78,7 @@ class ChainedAuditLogTest {
     }
 
     @Test
-    @DisplayName("ФТ-18: удаление и перестановка записей внутри цепочки обнаруживаются")
+    @DisplayName("Удаление и перестановка записей внутри цепочки обнаруживаются")
     void deletionAndReorderDetected() {
         fill(8);
         store.entries.remove(2);
@@ -97,7 +97,7 @@ class ChainedAuditLogTest {
     }
 
     @Test
-    @DisplayName("ФТ-18: подделать цепочку без ключа нельзя; после перезапуска цепочка продолжается")
+    @DisplayName("Подделать цепочку без ключа нельзя; после перезапуска цепочка продолжается")
     void keyRequiredAndChainContinues() {
         fill(3);
         ChainedAuditLog reopened = new ChainedAuditLog(store, key);

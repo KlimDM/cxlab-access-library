@@ -22,10 +22,8 @@ import ru.cxlab.access.crypto.AuthenticatedCipher;
 import ru.cxlab.access.crypto.MessageAuthenticator;
 import ru.cxlab.access.crypto.Randomness;
 import ru.cxlab.access.crypto.SealedData;
-import ru.cxlab.access.crypto.config.CryptoProfile;
 import ru.cxlab.access.crypto.exception.CryptoException;
 import ru.cxlab.access.crypto.exception.UnknownKeyVersionException;
-import ru.cxlab.access.crypto.exception.UnsupportedProfileException;
 
 /**
  * Хранилище мастер-ключей (KEK) в файле PKCS#12, защищенном паролем. Устроено по модели HSM:
@@ -49,21 +47,19 @@ public final class MasterKeyStore {
     private final Path file;
     private final char[] password;
     private final KeyStore store;
-    // Шифр, которым заворачиваются ключи данных (AES-256-GCM).
+    // Шифр профиля, которым заворачиваются ключи данных: AES-256-GCM или «Кузнечик» с имитовставкой.
     private final AuthenticatedCipher cipher;
     private final Randomness random;
     // Как из сырого ключа получить объект HMAC (передает CryptoServices, чтобы алгоритм соответствовал профилю).
     private final Function<byte[], MessageAuthenticator> authenticators;
-    private final CryptoProfile profile;
 
     private MasterKeyStore(Path file, char[] password, AuthenticatedCipher cipher, Randomness random,
-            Function<byte[], MessageAuthenticator> authenticators, CryptoProfile profile) {
+            Function<byte[], MessageAuthenticator> authenticators) {
         this.file = file;
         this.password = Objects.requireNonNull(password, "password").clone();
         this.cipher = Objects.requireNonNull(cipher, "cipher");
         this.random = Objects.requireNonNull(random, "random");
         this.authenticators = Objects.requireNonNull(authenticators, "authenticators");
-        this.profile = Objects.requireNonNull(profile, "profile");
         try {
             // Формат PKCS#12 встроен в JDK — отдельной библиотеки не нужно.
             this.store = KeyStore.getInstance(TYPE);
@@ -81,12 +77,11 @@ public final class MasterKeyStore {
      * @param cipher         шифр для заворачивания ключей данных
      * @param random         источник новых ключей
      * @param authenticators фабрика объектов HMAC по сырому ключу
-     * @param profile        профиль: при ГОСТ заворачивание ключей не поддерживается
      * @return открытое хранилище
      */
     public static MasterKeyStore open(Path file, char[] password, AuthenticatedCipher cipher, Randomness random,
-            Function<byte[], MessageAuthenticator> authenticators, CryptoProfile profile) {
-        MasterKeyStore keys = new MasterKeyStore(file, password, cipher, random, authenticators, profile);
+            Function<byte[], MessageAuthenticator> authenticators) {
+        MasterKeyStore keys = new MasterKeyStore(file, password, cipher, random, authenticators);
         keys.load();
         return keys;
     }
@@ -125,7 +120,6 @@ public final class MasterKeyStore {
      * @return завернутый ключ с номером версии мастер-ключа
      */
     public synchronized WrappedKey wrap(byte[] dataKey, byte[] context) {
-        requireSupported();
         Objects.requireNonNull(dataKey, "dataKey");
         int version = currentVersion();
         byte[] key = secret(MASTER_PREFIX + version);
@@ -147,7 +141,6 @@ public final class MasterKeyStore {
      * @throws UnknownKeyVersionException если такой версии мастер-ключа уже нет (выведена из обращения)
      */
     public synchronized byte[] unwrap(WrappedKey wrapped, byte[] context) {
-        requireSupported();
         Objects.requireNonNull(wrapped, "wrapped");
         if (!versions().contains(wrapped.version())) {
             throw new UnknownKeyVersionException(wrapped.version());
@@ -167,7 +160,6 @@ public final class MasterKeyStore {
      * @return номер новой версии
      */
     public synchronized int rotate() {
-        requireSupported();
         int version = currentVersion() + 1;
         put(MASTER_PREFIX + version, cipher.newKey(), "AES");
         save();
@@ -287,13 +279,6 @@ public final class MasterKeyStore {
             return store.containsAlias(alias);
         } catch (GeneralSecurityException e) {
             throw new CryptoException("master key store is not readable", e);
-        }
-    }
-
-    // Заворачивание ключей реализовано только для международного профиля (этап 3).
-    private void requireSupported() {
-        if (profile == CryptoProfile.GOST) {
-            throw new UnsupportedProfileException("master key wrapping", profile);
         }
     }
 

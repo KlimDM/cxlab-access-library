@@ -25,7 +25,7 @@ import ru.cxlab.access.crypto.SealedData;
 public final class KuznyechikCtrMacCipher implements AuthenticatedCipher {
 
     /** Имя алгоритма в зашифрованных значениях. */
-    public static final String ALGORITHM = "GOST3412-2015-CTR+GOST3412MAC";
+    public static final String ALGORITHM = "GOST3412-2015-CTR-CMAC";
 
     // «Кузнечик» в режиме счетчика (гаммирования), без дополнения.
     private static final String CIPHER = "GOST3412-2015/CTR/NoPadding";

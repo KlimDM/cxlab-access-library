@@ -14,7 +14,6 @@ import ru.cxlab.access.crypto.config.CryptoProfile;
 import ru.cxlab.access.crypto.config.CryptoSettings;
 import ru.cxlab.access.crypto.envelope.EnvelopeEncryption;
 import ru.cxlab.access.crypto.exception.CryptoException;
-import ru.cxlab.access.crypto.exception.UnsupportedProfileException;
 import ru.cxlab.access.crypto.jca.AesGcmCipher;
 import ru.cxlab.access.crypto.jca.Argon2PasswordHasher;
 import ru.cxlab.access.crypto.jca.DelegatingPasswordHasher;
@@ -190,12 +189,8 @@ public final class CryptoServices {
      *
      * @param keys хранилище мастер-ключей
      * @return конвертное шифрование
-     * @throws UnsupportedProfileException для ГОСТ-профиля (на этапе 3 реализован только международный)
      */
     public EnvelopeEncryption envelope(MasterKeyStore keys) {
-        if (gost()) {
-            throw new UnsupportedProfileException("envelope encryption", profile());
-        }
         return new EnvelopeEncryption(cipher, keys);
     }
 
@@ -205,9 +200,9 @@ public final class CryptoServices {
     }
 
     private MasterKeyStore openMasterKeyStore(Path file, char[] password) {
-        // Ключи данных заворачиваются AES-GCM; this::authenticator — как из сырого ключа сделать HMAC-объект.
-        return MasterKeyStore.open(file, password, new AesGcmCipher(random), random, this::authenticator,
-                profile());
+        // Ключи данных заворачиваются тем же шифром профиля, что и значения: AES-256-GCM или «Кузнечик».
+        // this::authenticator — как из сырого ключа сделать HMAC-объект.
+        return MasterKeyStore.open(file, password, cipher, random, this::authenticator);
     }
 
     private boolean gost() {

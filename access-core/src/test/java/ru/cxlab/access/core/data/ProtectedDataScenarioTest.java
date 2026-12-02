@@ -21,7 +21,6 @@ import ru.cxlab.access.core.audit.IntegrityReport;
 import ru.cxlab.access.core.memory.InMemoryAuditLog;
 import ru.cxlab.access.crypto.CryptoServices;
 import ru.cxlab.access.crypto.exception.IntegrityException;
-import ru.cxlab.access.crypto.exception.UnsupportedProfileException;
 import ru.cxlab.access.crypto.config.CryptoProfile;
 import ru.cxlab.access.crypto.config.CryptoSettings;
 import ru.cxlab.access.crypto.exception.UnknownKeyVersionException;
@@ -137,15 +136,18 @@ class ProtectedDataScenarioTest {
     }
 
     @Test
-    @DisplayName("ГОСТ-профиль: защищаемые поля пока недоступны (явный отказ); журнал с цепочкой работает")
+    @DisplayName("ГОСТ-профиль: защищаемые поля, ротация мастер-ключа и журнал с цепочкой работают")
     void gostProfile() {
         AccessControl gost = AccessControl.builder()
                 .crypto(CryptoServices.create(CryptoSettings.defaults(CryptoProfile.GOST)
                         .withPasswordHashing(1024, 1, 1, 1000)))
                 .build();
 
-        assertThrows(UnsupportedProfileException.class, gost::protectedFields);
-        gost.keyManagement().versions();
+        String stored = gost.protectedFields().encrypt("vacation", "v-1", "contact", PHONE);
+        gost.keyManagement().rotateMasterKey("account:secadmin");
+
+        assertEquals(PHONE, gost.protectedFields().decrypt("account:secadmin", "vacation", "v-1", "contact", stored));
+        assertEquals(2, gost.keyManagement().versions().size());
         assertTrue(gost.verifyAuditLog("account:secadmin").intact());
     }
 }

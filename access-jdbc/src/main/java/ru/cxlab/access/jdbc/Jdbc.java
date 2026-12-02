@@ -46,8 +46,16 @@ final class Jdbc {
         }
     }
 
-    void execute(Work<?> work) {
-        transaction(work);
+    int update(String sql, Object... parameters) {
+        return transaction(connection -> update(connection, sql, parameters));
+    }
+
+    <T> List<T> query(String sql, RowMapper<T> mapper, Object... parameters) {
+        return transaction(connection -> query(connection, sql, mapper, parameters));
+    }
+
+    <T> Optional<T> single(String sql, RowMapper<T> mapper, Object... parameters) {
+        return transaction(connection -> single(connection, sql, mapper, parameters));
     }
 
     static int update(Connection connection, String sql, Object... parameters) throws SQLException {

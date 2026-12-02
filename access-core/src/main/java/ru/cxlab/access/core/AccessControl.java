@@ -46,8 +46,6 @@ import ru.cxlab.access.core.rbac.RoleAssignmentRepository;
 import ru.cxlab.access.core.rbac.RoleRepository;
 import ru.cxlab.access.core.rbac.SodConstraintRepository;
 import ru.cxlab.access.crypto.CryptoServices;
-import ru.cxlab.access.crypto.exception.UnsupportedProfileException;
-import ru.cxlab.access.crypto.config.CryptoProfile;
 import ru.cxlab.access.crypto.keystore.MasterKeyStore;
 import ru.cxlab.access.token.AccessToken;
 import ru.cxlab.access.token.InMemoryTokenStore;
@@ -109,9 +107,7 @@ public final class AccessControl {
                 p.sodConstraints(), p.attributeRules(), p.auditLog(), p.clock());
         this.administration = new TokenAwareAdministration(core, tokens, sessions, p.auditLog(), p.clock());
         this.keyManagement = new KeyManagement(p.masterKeys(), p.auditLog(), p.clock());
-        this.protectedFields = p.crypto().profile() == CryptoProfile.DEFAULT
-                ? new ProtectedFields(p.crypto().envelope(p.masterKeys()), p.auditLog(), p.clock())
-                : null;
+        this.protectedFields = new ProtectedFields(p.crypto().envelope(p.masterKeys()), p.auditLog(), p.clock());
     }
 
     public static Builder builder() {
@@ -143,9 +139,6 @@ public final class AccessControl {
     }
 
     public ProtectedFields protectedFields() {
-        if (protectedFields == null) {
-            throw new UnsupportedProfileException("protected fields", crypto.profile());
-        }
         return protectedFields;
     }
 

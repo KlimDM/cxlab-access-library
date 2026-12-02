@@ -13,7 +13,6 @@ import ru.cxlab.access.core.audit.AuditRecord;
 import ru.cxlab.access.crypto.CryptoServices;
 import ru.cxlab.access.crypto.config.CryptoProfile;
 import ru.cxlab.access.crypto.config.CryptoSettings;
-import ru.cxlab.access.crypto.exception.UnsupportedProfileException;
 
 class ProtectedFieldTest {
 
@@ -87,10 +86,17 @@ class ProtectedFieldTest {
     }
 
     @Test
-    @DisplayName("При ГОСТ-профиле защищаемые поля недоступны — явный отказ вместо null")
-    void gostProfileRejected() {
-        AccessControl gost = accessControl(CryptoProfile.GOST);
+    @DisplayName("ГОСТ-профиль: поле шифруется «Кузнечиком», подмена шифротекста дает нечитаемое значение")
+    void gostProfileSealsAndOpens() {
+        ProtectedField gostComment = accessControl(CryptoProfile.GOST).protectedField("vacation", "comment");
 
-        assertThrows(UnsupportedProfileException.class, () -> gost.protectedField("vacation", "comment"));
+        String stored = gostComment.seal("v-1", "Еду к морю");
+        String[] parts = stored.split("\\.");
+        parts[7] = (parts[7].charAt(0) == 'A' ? "B" : "A") + parts[7].substring(1);
+
+        assertTrue(stored.startsWith("cx1.GOST3412-2015-CTR-CMAC."));
+        assertEquals("Еду к морю", gostComment.open("acc-1", "v-1", stored).text());
+        assertTrue(gostComment.open("acc-1", "v-1", String.join(".", parts)).failed());
+        assertTrue(gostComment.open("acc-1", "v-2", stored).failed());
     }
 }

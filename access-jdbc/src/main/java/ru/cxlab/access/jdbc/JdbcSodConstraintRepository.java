@@ -14,7 +14,7 @@ import ru.cxlab.access.core.rbac.SodConstraint;
 import ru.cxlab.access.core.rbac.SodConstraintRepository;
 import ru.cxlab.access.core.rbac.SodKind;
 
-public final class JdbcSodConstraintRepository implements SodConstraintRepository {
+final class JdbcSodConstraintRepository implements SodConstraintRepository {
 
     private static final String DELETE = "DELETE FROM cx_sod_constraint WHERE name = ?";
     private static final String INSERT = "INSERT INTO cx_sod_constraint (name, kind, threshold) VALUES (?, ?, ?)";
@@ -28,14 +28,14 @@ public final class JdbcSodConstraintRepository implements SodConstraintRepositor
 
     private final Jdbc jdbc;
 
-    public JdbcSodConstraintRepository(DataSource dataSource) {
+    JdbcSodConstraintRepository(DataSource dataSource) {
         this.jdbc = new Jdbc(dataSource);
     }
 
     @Override
     public void save(SodConstraint constraint) {
         Objects.requireNonNull(constraint, "constraint");
-        jdbc.execute(connection -> {
+        jdbc.transaction(connection -> {
             Jdbc.update(connection, DELETE, constraint.name());
             Jdbc.update(connection, INSERT, constraint.name(), constraint.kind().name(), constraint.threshold());
             for (String role : constraint.roles()) {
@@ -68,7 +68,7 @@ public final class JdbcSodConstraintRepository implements SodConstraintRepositor
     @Override
     public void delete(String name) {
         Objects.requireNonNull(name, "name");
-        jdbc.execute(connection -> Jdbc.update(connection, DELETE, name));
+        jdbc.update(DELETE, name);
     }
 
     private static Row row(java.sql.ResultSet rs) throws SQLException {

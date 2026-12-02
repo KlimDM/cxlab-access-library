@@ -13,7 +13,7 @@ import ru.cxlab.access.core.audit.AuditEventType;
 import ru.cxlab.access.core.audit.AuditRecord;
 import ru.cxlab.access.core.audit.AuditTrailStore;
 
-public final class JdbcAuditTrailStore implements AuditTrailStore {
+final class JdbcAuditTrailStore implements AuditTrailStore {
 
     private static final HexFormat HEX = HexFormat.of();
     private static final String COLUMNS = "seq_no, epoch_second, nano, event_type, subject, object, operation, "
@@ -26,7 +26,7 @@ public final class JdbcAuditTrailStore implements AuditTrailStore {
 
     private final Jdbc jdbc;
 
-    public JdbcAuditTrailStore(DataSource dataSource) {
+    JdbcAuditTrailStore(DataSource dataSource) {
         this.jdbc = new Jdbc(dataSource);
     }
 
@@ -34,20 +34,19 @@ public final class JdbcAuditTrailStore implements AuditTrailStore {
     public void append(AuditEntry entry) {
         Objects.requireNonNull(entry, "entry");
         AuditRecord record = entry.record();
-        jdbc.execute(connection -> Jdbc.update(connection, INSERT, entry.sequence(),
+        jdbc.update(INSERT, entry.sequence(),
                 record.time().getEpochSecond(), record.time().getNano(), record.type().name(), record.subject(),
-                record.object(), record.operation(), record.result(), HEX.formatHex(entry.mac())));
+                record.object(), record.operation(), record.result(), HEX.formatHex(entry.mac()));
     }
 
     @Override
     public List<AuditEntry> entries() {
-        return List.copyOf(jdbc.transaction(connection ->
-                Jdbc.query(connection, SELECT_ALL, JdbcAuditTrailStore::entry)));
+        return List.copyOf(jdbc.query(SELECT_ALL, JdbcAuditTrailStore::entry));
     }
 
     @Override
     public Optional<AuditEntry> last() {
-        return jdbc.transaction(connection -> Jdbc.single(connection, SELECT_LAST, JdbcAuditTrailStore::entry));
+        return jdbc.single(SELECT_LAST, JdbcAuditTrailStore::entry);
     }
 
     private static AuditEntry entry(ResultSet rs) throws SQLException {

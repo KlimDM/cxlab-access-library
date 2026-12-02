@@ -6,7 +6,7 @@ import javax.sql.DataSource;
 import ru.cxlab.access.token.AccessToken;
 import ru.cxlab.access.token.TokenStore;
 
-public final class JdbcTokenStore implements TokenStore {
+final class JdbcTokenStore implements TokenStore {
 
     private static final String DELETE_EXPIRED = "DELETE FROM cx_token WHERE expires_at <= ?";
     private static final String INSERT = "INSERT INTO cx_token (token_id, account_id, session_id, expires_at, revoked) "
@@ -23,7 +23,7 @@ public final class JdbcTokenStore implements TokenStore {
     private final Jdbc jdbc;
     private final Clock clock;
 
-    public JdbcTokenStore(DataSource dataSource, Clock clock) {
+    JdbcTokenStore(DataSource dataSource, Clock clock) {
         this.jdbc = new Jdbc(dataSource);
         this.clock = Objects.requireNonNull(clock, "clock");
     }
@@ -31,7 +31,7 @@ public final class JdbcTokenStore implements TokenStore {
     @Override
     public void recordIssued(AccessToken token) {
         Objects.requireNonNull(token, "token");
-        jdbc.execute(connection -> {
+        jdbc.transaction(connection -> {
             Jdbc.update(connection, DELETE_EXPIRED, clock.instant().getEpochSecond());
             return Jdbc.update(connection, INSERT, token.id(), token.accountId(), token.sessionId(),
                     token.expiresAt().getEpochSecond());
@@ -41,15 +41,14 @@ public final class JdbcTokenStore implements TokenStore {
     @Override
     public boolean isRevoked(String tokenId) {
         Objects.requireNonNull(tokenId, "tokenId");
-        return jdbc.transaction(connection ->
-                Jdbc.single(connection, IS_REVOKED, rs -> rs.getBoolean(1), tokenId).orElse(false));
+        return jdbc.single(IS_REVOKED, rs -> rs.getBoolean(1), tokenId).orElse(false);
     }
 
     @Override
     public void revoke(String tokenId) {
         Objects.requireNonNull(tokenId, "tokenId");
         long keepUntil = clock.instant().plusSeconds(86_400).getEpochSecond();
-        jdbc.execute(connection -> {
+        jdbc.transaction(connection -> {
             if (Jdbc.update(connection, REVOKE, tokenId) == 0) {
                 Jdbc.update(connection, INSERT_REVOKED, tokenId, keepUntil);
             }
@@ -60,12 +59,12 @@ public final class JdbcTokenStore implements TokenStore {
     @Override
     public int revokeAllForAccount(String accountId) {
         Objects.requireNonNull(accountId, "accountId");
-        return jdbc.transaction(connection -> Jdbc.update(connection, REVOKE_ACCOUNT, accountId));
+        return jdbc.update(REVOKE_ACCOUNT, accountId);
     }
 
     @Override
     public int revokeAllForSession(String sessionId) {
         Objects.requireNonNull(sessionId, "sessionId");
-        return jdbc.transaction(connection -> Jdbc.update(connection, REVOKE_SESSION, sessionId));
+        return jdbc.update(REVOKE_SESSION, sessionId);
     }
 }

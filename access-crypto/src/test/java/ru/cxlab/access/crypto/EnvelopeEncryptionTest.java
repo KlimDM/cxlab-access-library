@@ -18,7 +18,6 @@ import ru.cxlab.access.crypto.config.CryptoProfile;
 import ru.cxlab.access.crypto.config.CryptoSettings;
 import ru.cxlab.access.crypto.envelope.EncryptedField;
 import ru.cxlab.access.crypto.envelope.EnvelopeEncryption;
-import ru.cxlab.access.crypto.exception.UnsupportedProfileException;
 import ru.cxlab.access.crypto.keystore.MasterKeyStore;
 import ru.cxlab.access.crypto.exception.CryptoException;
 import ru.cxlab.access.crypto.exception.IntegrityException;
@@ -147,14 +146,46 @@ class EnvelopeEncryptionTest {
     }
 
     @Test
-    @DisplayName("ГОСТ-профиль: конвертное шифрование пока не поддерживается — явный отказ, а не подмена алгоритма")
-    void gostProfileRefused() {
+    @DisplayName("ГОСТ-профиль: значение и ключ данных шифруются «Кузнечиком», подмена и перенос обнаруживаются")
+    void gostProfileEncrypts() {
         CryptoServices gost = CryptoServices.create(CryptoSettings.defaults(CryptoProfile.GOST));
         MasterKeyStore keys = gost.ephemeralMasterKeyStore();
+        EnvelopeEncryption envelope = gost.envelope(keys);
 
-        assertThrows(UnsupportedProfileException.class, () -> gost.envelope(keys));
-        assertThrows(UnsupportedProfileException.class, () -> keys.wrap(new byte[32], CONTEXT));
-        assertTrue(keys.authenticator("audit").verify(SECRET, keys.authenticator("audit").mac(SECRET)),
-                "MAC журнала (HMAC-Стрибог) в ГОСТ-профиле работает");
+        EncryptedField field = EncryptedField.decode(envelope.encrypt(SECRET, CONTEXT).encode());
+        byte[] ciphertext = field.value().ciphertext();
+        ciphertext[0] ^= 1;
+        EncryptedField tampered = new EncryptedField(field.algorithm(), field.keyVersion(), field.wrappedKey(),
+                new SealedData(field.value().nonce(), ciphertext, field.value().tag()));
+
+        assertEquals("GOST3412-2015-CTR-CMAC", field.algorithm());
+        assertArrayEquals(SECRET, envelope.decrypt(field, CONTEXT));
+        assertThrows(IntegrityException.class, () -> envelope.decrypt(tampered, CONTEXT));
+        assertThrows(IntegrityException.class, () -> envelope.decrypt(field,
+                "vacation\nv-2\ncontact".getBytes(StandardCharsets.UTF_8)));
+        assertThrows(IntegrityException.class, () -> crypto.envelope(crypto.ephemeralMasterKeyStore())
+                .decrypt(field, CONTEXT), "строку ГОСТ-профиля международный профиль не принимает");
+    }
+
+    @Test
+    @DisplayName("ГОСТ-профиль: мастер-ключи «Кузнечика» сохраняются в PKCS#12, ротация перезаворачивает ключ данных")
+    void gostMasterKeysPersistAndRotate() {
+        CryptoServices gost = CryptoServices.create(CryptoSettings.defaults(CryptoProfile.GOST));
+        Path file = dir.resolve("gost-keys.p12");
+        MasterKeyStore keys = gost.masterKeyStore(file, "store-Password-1".toCharArray());
+        EncryptedField old = gost.envelope(keys).encrypt(SECRET, CONTEXT);
+        assertEquals(2, keys.rotate());
+        byte[] mac = keys.authenticator("audit").mac(SECRET);
+
+        MasterKeyStore reopened = gost.masterKeyStore(file, "store-Password-1".toCharArray());
+        EnvelopeEncryption envelope = gost.envelope(reopened);
+        EncryptedField rewrapped = envelope.rewrap(old, CONTEXT);
+
+        assertEquals(Set.of(1, 2), reopened.versions());
+        assertEquals(2, rewrapped.keyVersion());
+        assertArrayEquals(SECRET, envelope.decrypt(old, CONTEXT));
+        assertArrayEquals(SECRET, envelope.decrypt(rewrapped, CONTEXT));
+        assertTrue(reopened.authenticator("audit").verify(SECRET, mac),
+                "ключ HMAC-Стрибог журнала сохранился в файле вместе с мастер-ключами");
     }
 }

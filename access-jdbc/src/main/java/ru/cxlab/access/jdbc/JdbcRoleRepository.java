@@ -13,7 +13,7 @@ import ru.cxlab.access.core.rbac.Permission;
 import ru.cxlab.access.core.rbac.Role;
 import ru.cxlab.access.core.rbac.RoleRepository;
 
-public final class JdbcRoleRepository implements RoleRepository {
+final class JdbcRoleRepository implements RoleRepository {
 
     private static final String EXISTS = "SELECT name FROM cx_role WHERE name = ?";
     private static final String INSERT = "INSERT INTO cx_role (name) VALUES (?)";
@@ -29,14 +29,14 @@ public final class JdbcRoleRepository implements RoleRepository {
 
     private final Jdbc jdbc;
 
-    public JdbcRoleRepository(DataSource dataSource) {
+    JdbcRoleRepository(DataSource dataSource) {
         this.jdbc = new Jdbc(dataSource);
     }
 
     @Override
     public void save(Role role) {
         Objects.requireNonNull(role, "role");
-        jdbc.execute(connection -> {
+        jdbc.transaction(connection -> {
             if (Jdbc.single(connection, EXISTS, rs -> rs.getString(1), role.name()).isEmpty()) {
                 Jdbc.update(connection, INSERT, role.name());
             }

@@ -9,16 +9,16 @@ import java.util.List;
 import javax.sql.DataSource;
 import ru.cxlab.access.jdbc.exception.StorageException;
 
-public final class JdbcSchema {
+final class JdbcSchema {
 
     private static final String RESOURCE = "/ru/cxlab/access/jdbc/schema.sql";
 
     private JdbcSchema() {
     }
 
-    public static void create(DataSource dataSource) {
+    static void create(DataSource dataSource) {
         List<String> statements = statements();
-        new Jdbc(dataSource).execute(connection -> {
+        new Jdbc(dataSource).transaction(connection -> {
             try (Statement statement = connection.createStatement()) {
                 for (String sql : statements) {
                     statement.execute(sql);

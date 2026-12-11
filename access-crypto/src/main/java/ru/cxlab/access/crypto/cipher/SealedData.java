@@ -2,14 +2,7 @@ package ru.cxlab.access.crypto.cipher;
 
 import java.util.Objects;
 
-/**
- * Результат аутентифицированного шифрования: nonce, шифротекст и тег. Неизменяемый: массивы копируются
- * и при создании, и при чтении, чтобы снаружи их нельзя было изменить.
- *
- * @param nonce      случайное одноразовое значение, с которым шифровали (для AES-GCM — 12 байт)
- * @param ciphertext зашифрованные данные (той же длины, что открытые)
- * @param tag        тег целостности (16 байт для AES-GCM, 16 байт имитовставки для «Кузнечика»)
- */
+
 public record SealedData(byte[] nonce, byte[] ciphertext, byte[] tag) {
 
     public SealedData {

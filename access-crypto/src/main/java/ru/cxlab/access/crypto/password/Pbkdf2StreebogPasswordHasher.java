@@ -9,13 +9,8 @@ import org.bouncycastle.crypto.generators.PKCS5S2ParametersGenerator;
 import org.bouncycastle.crypto.params.KeyParameter;
 import ru.cxlab.access.crypto.Randomness;
 
-/**
- * Хеширование паролей PBKDF2 на основе HMAC-Стрибог-256 (ГОСТ Р 34.11-2012) — ГОСТ-профиль. Стоимость подбора
- * задается числом итераций (600 000 по умолчанию): HMAC применяется к своему же результату снова и снова.
- */
 public final class Pbkdf2StreebogPasswordHasher implements PasswordHasher {
 
-    /** Имя схемы в строке хеша: {@code $pbkdf2-streebog256$…} (собственное, в перечне PHC такого нет). */
     public static final String SCHEME = "pbkdf2-streebog256";
 
     private static final int SALT_LENGTH = 16;
@@ -24,10 +19,6 @@ public final class Pbkdf2StreebogPasswordHasher implements PasswordHasher {
     private final Randomness random;
     private final int iterations;
 
-    /**
-     * @param random     источник соли
-     * @param iterations число итераций PBKDF2
-     */
     public Pbkdf2StreebogPasswordHasher(Randomness random, int iterations) {
         this.random = Objects.requireNonNull(random, "random");
         this.iterations = iterations;
@@ -74,7 +65,6 @@ public final class Pbkdf2StreebogPasswordHasher implements PasswordHasher {
 
     // PBKDF2 (PKCS#5 v2) с HMAC-Стрибог-256 из Bouncy Castle.
     private static byte[] derive(char[] password, byte[] salt, int iterations, int length) {
-        // PBKDF2 работает с байтами: переводим пароль в UTF-8, после вычисления затираем.
         byte[] passwordBytes = PBEParametersGenerator.PKCS5PasswordToUTF8Bytes(password);
         try {
             PKCS5S2ParametersGenerator generator = new PKCS5S2ParametersGenerator(new GOST3411_2012_256Digest());

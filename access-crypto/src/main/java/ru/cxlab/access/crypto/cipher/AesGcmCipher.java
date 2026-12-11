@@ -11,10 +11,6 @@ import ru.cxlab.access.crypto.exception.CryptoException;
 import ru.cxlab.access.crypto.exception.IntegrityException;
 import ru.cxlab.access.crypto.Randomness;
 
-/**
- * Шифрование AES-256 в режиме GCM — международный профиль. GCM = режим счетчика (шифрование гаммой) + тег
- * целостности GHASH: одна операция и шифрует, и защищает от подмены. Сам AES-GCM выполняет JDK.
- */
 public final class AesGcmCipher implements AuthenticatedCipher {
 
     /** Имя алгоритма в зашифрованных значениях. */

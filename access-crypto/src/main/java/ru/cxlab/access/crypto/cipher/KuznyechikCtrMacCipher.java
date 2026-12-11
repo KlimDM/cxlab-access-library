@@ -40,10 +40,7 @@ public final class KuznyechikCtrMacCipher implements AuthenticatedCipher {
     private final Randomness random;
     private final Provider provider;
 
-    /**
-     * @param random   источник ключей и синхропосылок
-     * @param provider провайдер Bouncy Castle (в JDK ГОСТ-алгоритмов нет)
-     */
+
     public KuznyechikCtrMacCipher(Randomness random, Provider provider) {
         this.random = Objects.requireNonNull(random, "random");
         this.provider = Objects.requireNonNull(provider, "provider");
@@ -119,8 +116,6 @@ public final class KuznyechikCtrMacCipher implements AuthenticatedCipher {
             throws GeneralSecurityException {
         Mac mac = Mac.getInstance(MAC, provider);
         mac.init(new SecretKeySpec(macKey, KEY_ALGORITHM));
-        // Длина AAD впереди нужна, чтобы границу между AAD и остальными данными нельзя было сдвинуть:
-        // иначе пары ("ab", "c…") и ("a", "bc…") давали бы одинаковую имитовставку.
         mac.update(ByteBuffer.allocate(Integer.BYTES).putInt(associatedData.length).array());
         mac.update(associatedData);
         mac.update(iv);

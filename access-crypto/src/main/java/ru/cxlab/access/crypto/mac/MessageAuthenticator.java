@@ -1,4 +1,4 @@
-package ru.cxlab.access.crypto;
+package ru.cxlab.access.crypto.mac;
 
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
@@ -21,8 +21,15 @@ public final class MessageAuthenticator {
     private final Provider provider;
     private final byte[] key;
 
-    // Создается только через CryptoServices.authenticator(...) (его же вызывает MasterKeyStore).
-    MessageAuthenticator(String algorithm, Provider provider, byte[] key) {
+    /**
+     * Обычно создается через {@code CryptoServices.authenticator(...)}, который подставляет алгоритм профиля
+     * (его же вызывает хранилище мастер-ключей).
+     *
+     * @param algorithm имя алгоритма HMAC для JCA, например {@code HmacSHA256}
+     * @param provider  провайдер JCA или {@code null} для стандартного провайдера JDK
+     * @param key       ключ HMAC; объект хранит свою копию
+     */
+    public MessageAuthenticator(String algorithm, Provider provider, byte[] key) {
         this.algorithm = Objects.requireNonNull(algorithm, "algorithm");
         this.provider = provider;
         // Своя копия ключа: вызывающий код может затереть исходный массив.

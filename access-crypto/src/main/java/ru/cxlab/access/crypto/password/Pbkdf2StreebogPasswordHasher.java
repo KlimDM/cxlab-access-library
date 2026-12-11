@@ -1,4 +1,4 @@
-package ru.cxlab.access.crypto.jca;
+package ru.cxlab.access.crypto.password;
 
 import java.security.MessageDigest;
 import java.util.Arrays;
@@ -7,7 +7,6 @@ import org.bouncycastle.crypto.PBEParametersGenerator;
 import org.bouncycastle.crypto.digests.GOST3411_2012_256Digest;
 import org.bouncycastle.crypto.generators.PKCS5S2ParametersGenerator;
 import org.bouncycastle.crypto.params.KeyParameter;
-import ru.cxlab.access.crypto.PasswordHasher;
 import ru.cxlab.access.crypto.Randomness;
 
 /**

@@ -1,7 +1,7 @@
 package ru.cxlab.access.crypto.keystore;
 
 import java.util.Objects;
-import ru.cxlab.access.crypto.SealedData;
+import ru.cxlab.access.crypto.cipher.SealedData;
 
 /**
  * Ключ данных, зашифрованный («завернутый») мастер-ключом.

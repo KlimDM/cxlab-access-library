@@ -11,7 +11,7 @@ import ru.cxlab.access.core.audit.AuditEventType;
 import ru.cxlab.access.core.audit.AuditLog;
 import ru.cxlab.access.core.audit.AuditRecord;
 import ru.cxlab.access.core.exception.WeakPasswordException;
-import ru.cxlab.access.crypto.PasswordHasher;
+import ru.cxlab.access.crypto.password.PasswordHasher;
 
 public final class PasswordService {
 

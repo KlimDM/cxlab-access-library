@@ -1,4 +1,5 @@
-package ru.cxlab.access.crypto;
+package ru.cxlab.access.crypto.cipher;
+
 
 /**
  * Аутентифицированное шифрование (AEAD): шифрует данные и одновременно защищает их от подмены тегом.

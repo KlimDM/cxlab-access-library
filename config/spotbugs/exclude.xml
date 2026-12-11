@@ -17,8 +17,17 @@
         <Bug pattern="EI_EXPOSE_REP"/>
     </Match>
     <Match>
-        <Class name="ru.cxlab.access.crypto.jca.KuznyechikCtrMacCipher"/>
+        <Class name="ru.cxlab.access.crypto.cipher.KuznyechikCtrMacCipher"/>
         <Bug pattern="CIPHER_INTEGRITY,STATIC_IV"/>
+    </Match>
+    <!-- The JCA provider is a shared registry object and is intentionally kept by reference. -->
+    <Match>
+        <Or>
+            <Class name="ru.cxlab.access.crypto.signature.TokenSigner"/>
+            <Class name="ru.cxlab.access.crypto.mac.MessageAuthenticator"/>
+        </Or>
+        <Field name="provider"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
     </Match>
     <!-- SQL only from private static final constants of access-jdbc and the bundled schema.sql;
          values are always bound as PreparedStatement parameters. -->

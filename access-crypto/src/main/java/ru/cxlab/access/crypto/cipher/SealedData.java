@@ -1,4 +1,4 @@
-package ru.cxlab.access.crypto;
+package ru.cxlab.access.crypto.cipher;
 
 import java.util.Objects;
 

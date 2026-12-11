@@ -18,10 +18,10 @@ import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import javax.crypto.spec.SecretKeySpec;
-import ru.cxlab.access.crypto.AuthenticatedCipher;
-import ru.cxlab.access.crypto.MessageAuthenticator;
+import ru.cxlab.access.crypto.cipher.AuthenticatedCipher;
+import ru.cxlab.access.crypto.mac.MessageAuthenticator;
 import ru.cxlab.access.crypto.Randomness;
-import ru.cxlab.access.crypto.SealedData;
+import ru.cxlab.access.crypto.cipher.SealedData;
 import ru.cxlab.access.crypto.exception.CryptoException;
 import ru.cxlab.access.crypto.exception.UnknownKeyVersionException;
 

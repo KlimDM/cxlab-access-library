@@ -1,4 +1,4 @@
-package ru.cxlab.access.crypto.jca;
+package ru.cxlab.access.crypto.cipher;
 
 import java.nio.ByteBuffer;
 import java.security.GeneralSecurityException;
@@ -10,11 +10,9 @@ import javax.crypto.Cipher;
 import javax.crypto.Mac;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
-import ru.cxlab.access.crypto.AuthenticatedCipher;
 import ru.cxlab.access.crypto.exception.CryptoException;
 import ru.cxlab.access.crypto.exception.IntegrityException;
 import ru.cxlab.access.crypto.Randomness;
-import ru.cxlab.access.crypto.SealedData;
 
 /**
  * Шифрование «Кузнечиком» (ГОСТ Р 34.12-2015) с имитовставкой — ГОСТ-профиль. Готового режима «шифрование +

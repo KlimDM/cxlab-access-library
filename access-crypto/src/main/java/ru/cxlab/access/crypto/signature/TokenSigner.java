@@ -1,5 +1,6 @@
-package ru.cxlab.access.crypto;
+package ru.cxlab.access.crypto.signature;
 
+import ru.cxlab.access.crypto.CryptoServices;
 import java.security.GeneralSecurityException;
 import java.security.KeyPair;
 import java.security.Provider;
@@ -21,12 +22,20 @@ public final class TokenSigner {
     private final String keyId;
     private final KeyPair keyPair;
 
-    // Создается только через CryptoServices.signer(...), поэтому конструктор не публичный.
-    TokenSigner(String algorithm, Provider provider, String keyId, KeyPair keyPair) {
+    /**
+     * Обычно создается через {@code CryptoServices.signer(...)}, который подставляет алгоритм профиля.
+     * Закрытый ключ берется из {@link SigningKey} внутри пакета и наружу не выдается.
+     *
+     * @param algorithm имя алгоритма подписи для JCA, например {@code SHA256withECDSA}
+     * @param provider  провайдер JCA или {@code null} для стандартного провайдера JDK
+     * @param key       ключ подписи
+     */
+    public TokenSigner(String algorithm, Provider provider, SigningKey key) {
         this.algorithm = Objects.requireNonNull(algorithm, "algorithm");
         this.provider = provider;
-        this.keyId = Objects.requireNonNull(keyId, "keyId");
-        this.keyPair = Objects.requireNonNull(keyPair, "keyPair");
+        Objects.requireNonNull(key, "key");
+        this.keyId = key.keyId();
+        this.keyPair = key.keyPair();
     }
 
     /**

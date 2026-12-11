@@ -3,9 +3,9 @@ package ru.cxlab.access.crypto.envelope;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Objects;
-import ru.cxlab.access.crypto.AuthenticatedCipher;
+import ru.cxlab.access.crypto.cipher.AuthenticatedCipher;
 import ru.cxlab.access.crypto.exception.IntegrityException;
-import ru.cxlab.access.crypto.SealedData;
+import ru.cxlab.access.crypto.cipher.SealedData;
 import ru.cxlab.access.crypto.keystore.MasterKeyStore;
 import ru.cxlab.access.crypto.keystore.WrappedKey;
 

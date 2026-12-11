@@ -1,11 +1,10 @@
-package ru.cxlab.access.crypto.jca;
+package ru.cxlab.access.crypto.password;
 
 import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.Objects;
 import org.bouncycastle.crypto.generators.Argon2BytesGenerator;
 import org.bouncycastle.crypto.params.Argon2Parameters;
-import ru.cxlab.access.crypto.PasswordHasher;
 import ru.cxlab.access.crypto.Randomness;
 
 /**

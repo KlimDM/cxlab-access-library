@@ -1,4 +1,4 @@
-package ru.cxlab.access.crypto.jca;
+package ru.cxlab.access.crypto.password;
 
 import java.util.Base64;
 

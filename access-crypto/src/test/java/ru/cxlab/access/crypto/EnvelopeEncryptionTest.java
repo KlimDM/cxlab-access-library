@@ -1,5 +1,6 @@
 package ru.cxlab.access.crypto;
 
+import ru.cxlab.access.crypto.cipher.SealedData;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

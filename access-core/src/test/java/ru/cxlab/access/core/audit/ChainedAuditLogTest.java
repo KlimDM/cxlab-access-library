@@ -11,7 +11,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import ru.cxlab.access.crypto.CryptoServices;
-import ru.cxlab.access.crypto.MessageAuthenticator;
+import ru.cxlab.access.crypto.mac.MessageAuthenticator;
 
 class ChainedAuditLogTest {
 

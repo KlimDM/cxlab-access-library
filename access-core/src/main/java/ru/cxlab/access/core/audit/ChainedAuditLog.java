@@ -8,7 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import ru.cxlab.access.crypto.MessageAuthenticator;
+import ru.cxlab.access.crypto.mac.MessageAuthenticator;
 
 public final class ChainedAuditLog implements AuditLog {
 

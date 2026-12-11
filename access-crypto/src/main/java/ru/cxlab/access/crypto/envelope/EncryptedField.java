@@ -4,7 +4,7 @@ import java.util.Base64;
 import java.util.Objects;
 import java.util.regex.Pattern;
 import ru.cxlab.access.crypto.exception.IntegrityException;
-import ru.cxlab.access.crypto.SealedData;
+import ru.cxlab.access.crypto.cipher.SealedData;
 
 /**
  * Зашифрованное значение поля вместе со всем, что нужно для расшифрования. Хранится в базе одной строкой:

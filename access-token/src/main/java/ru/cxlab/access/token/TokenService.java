@@ -12,7 +12,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 import ru.cxlab.access.crypto.Randomness;
-import ru.cxlab.access.crypto.TokenSigner;
+import ru.cxlab.access.crypto.signature.TokenSigner;
 import ru.cxlab.access.token.exception.InvalidTokenException;
 import ru.cxlab.access.token.session.Session;
 

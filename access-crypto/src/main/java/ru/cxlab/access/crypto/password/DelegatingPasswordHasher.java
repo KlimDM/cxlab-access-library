@@ -1,8 +1,7 @@
-package ru.cxlab.access.crypto.jca;
+package ru.cxlab.access.crypto.password;
 
 import java.util.List;
 import java.util.Objects;
-import ru.cxlab.access.crypto.PasswordHasher;
 
 /**
  * Хешер «один пишет, все проверяют»: новые хеши создает основной алгоритм профиля, а проверять умеет хеши

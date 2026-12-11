@@ -1,4 +1,4 @@
-package ru.cxlab.access.crypto;
+package ru.cxlab.access.crypto.signature;
 
 import java.security.KeyPair;
 import java.util.Objects;

@@ -1,5 +1,10 @@
 package ru.cxlab.access.crypto;
 
+import ru.cxlab.access.crypto.cipher.AuthenticatedCipher;
+import ru.cxlab.access.crypto.mac.MessageAuthenticator;
+import ru.cxlab.access.crypto.password.PasswordHasher;
+import ru.cxlab.access.crypto.signature.SigningKey;
+import ru.cxlab.access.crypto.signature.TokenSigner;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.security.KeyPair;
@@ -14,11 +19,11 @@ import ru.cxlab.access.crypto.config.CryptoProfile;
 import ru.cxlab.access.crypto.config.CryptoSettings;
 import ru.cxlab.access.crypto.envelope.EnvelopeEncryption;
 import ru.cxlab.access.crypto.exception.CryptoException;
-import ru.cxlab.access.crypto.jca.AesGcmCipher;
-import ru.cxlab.access.crypto.jca.Argon2PasswordHasher;
-import ru.cxlab.access.crypto.jca.DelegatingPasswordHasher;
-import ru.cxlab.access.crypto.jca.KuznyechikCtrMacCipher;
-import ru.cxlab.access.crypto.jca.Pbkdf2StreebogPasswordHasher;
+import ru.cxlab.access.crypto.cipher.AesGcmCipher;
+import ru.cxlab.access.crypto.password.Argon2PasswordHasher;
+import ru.cxlab.access.crypto.password.DelegatingPasswordHasher;
+import ru.cxlab.access.crypto.cipher.KuznyechikCtrMacCipher;
+import ru.cxlab.access.crypto.password.Pbkdf2StreebogPasswordHasher;
 import ru.cxlab.access.crypto.keystore.MasterKeyStore;
 
 /**
@@ -139,7 +144,7 @@ public final class CryptoServices {
     public TokenSigner signer(SigningKey key) {
         Objects.requireNonNull(key, "key");
         // Провайдер null означает «стандартный провайдер JDK».
-        return new TokenSigner(signatureAlgorithm(), gost() ? bouncyCastle : null, key.keyId(), key.keyPair());
+        return new TokenSigner(signatureAlgorithm(), gost() ? bouncyCastle : null, key);
     }
 
     /**

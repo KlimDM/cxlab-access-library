@@ -1,4 +1,4 @@
-package ru.cxlab.access.crypto.jca;
+package ru.cxlab.access.crypto.cipher;
 
 import java.security.GeneralSecurityException;
 import java.util.Arrays;
@@ -7,11 +7,9 @@ import javax.crypto.AEADBadTagException;
 import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
-import ru.cxlab.access.crypto.AuthenticatedCipher;
 import ru.cxlab.access.crypto.exception.CryptoException;
 import ru.cxlab.access.crypto.exception.IntegrityException;
 import ru.cxlab.access.crypto.Randomness;
-import ru.cxlab.access.crypto.SealedData;
 
 /**
  * Шифрование AES-256 в режиме GCM — международный профиль. GCM = режим счетчика (шифрование гаммой) + тег

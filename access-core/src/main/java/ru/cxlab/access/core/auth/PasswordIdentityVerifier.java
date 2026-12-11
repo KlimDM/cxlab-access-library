@@ -12,7 +12,7 @@ import ru.cxlab.access.core.account.LoginFormat;
 import ru.cxlab.access.core.audit.AuditEventType;
 import ru.cxlab.access.core.audit.AuditLog;
 import ru.cxlab.access.core.audit.AuditRecord;
-import ru.cxlab.access.crypto.PasswordHasher;
+import ru.cxlab.access.crypto.password.PasswordHasher;
 import ru.cxlab.access.crypto.Randomness;
 import ru.cxlab.access.core.exception.AuthenticationFailedException;
 import ru.cxlab.access.core.validation.Validation;

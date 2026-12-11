@@ -1,4 +1,4 @@
-package ru.cxlab.access.crypto;
+package ru.cxlab.access.crypto.password;
 
 /**
  * Хеширование паролей. Реализации: Argon2id (международный профиль) и PBKDF2-HMAC-Стрибог (ГОСТ).

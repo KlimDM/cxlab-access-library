@@ -6,8 +6,6 @@ public enum DecisionReason {
 
     ACCOUNT_INACTIVE,
 
-    SOD_CONFLICT,
-
     NO_PERMISSION,
 
     ATTRIBUTE_RULE_FAILED,

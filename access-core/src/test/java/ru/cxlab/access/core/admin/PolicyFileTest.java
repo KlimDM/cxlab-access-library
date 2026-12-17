@@ -18,7 +18,6 @@ import ru.cxlab.access.core.memory.InMemoryRoleAssignmentRepository;
 import ru.cxlab.access.core.memory.InMemoryRoleRepository;
 import ru.cxlab.access.core.memory.InMemorySodConstraintRepository;
 import ru.cxlab.access.core.rbac.Permission;
-import ru.cxlab.access.core.rbac.SodKind;
 
 class PolicyFileTest {
 
@@ -36,7 +35,7 @@ class PolicyFileTest {
 
             ; разделение обязанностей
             [sod]
-            payments = STATIC 2: Accountant, Controller
+            payments = Accountant, Controller
 
             [users]
             sidorov  = Manager  | department=finance
@@ -60,7 +59,7 @@ class PolicyFileTest {
         assertEquals(Set.of("sidorov", "ivanov", "secadmin"), created.keySet());
         assertTrue(roles.findByName("Manager").orElseThrow().effectivePermissions()
                 .contains(new Permission("vacation", "update")), "Manager наследует Employee");
-        assertEquals(SodKind.STATIC, sod.findByName("payments").orElseThrow().kind());
+        assertEquals(Set.of("Accountant", "Controller"), sod.findByName("payments").orElseThrow().roles());
         String ivanov = created.get("ivanov");
         assertEquals(Set.of("Employee"), assignments.rolesOf(ivanov));
         assertEquals(Map.of("department", "finance", "manager", "sidorov"),
@@ -90,9 +89,7 @@ class PolicyFileTest {
         assertEquals(3, assertThrows(PolicyFileException.class,
                 () -> PolicyFile.parse("[roles]\nA = x:y\nA = x:z")).line(), "повтор роли");
         assertEquals(2, assertThrows(PolicyFileException.class,
-                () -> PolicyFile.parse("[sod]\nx = WEIRD 2: A, B")).line(), "неизвестный вид SoD");
-        assertEquals(2, assertThrows(PolicyFileException.class,
-                () -> PolicyFile.parse("[sod]\nx = STATIC 5: A, B")).line(), "порог больше числа ролей");
+                () -> PolicyFile.parse("[sod]\nx = A")).line(), "в ограничении меньше двух ролей");
         assertEquals(2, assertThrows(PolicyFileException.class,
                 () -> PolicyFile.parse("[users]\nivanov = Employee | department")).line(), "атрибут без значения");
         assertEquals(2, assertThrows(PolicyFileException.class,

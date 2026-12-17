@@ -37,10 +37,12 @@ CREATE TABLE IF NOT EXISTS cx_role_assignment (
 );
 
 CREATE TABLE IF NOT EXISTS cx_sod_constraint (
-    name      VARCHAR(64) PRIMARY KEY,
-    kind      VARCHAR(16) NOT NULL,
-    threshold INTEGER     NOT NULL
+    name VARCHAR(64) PRIMARY KEY
 );
+
+ALTER TABLE cx_sod_constraint DROP COLUMN IF EXISTS kind;
+
+ALTER TABLE cx_sod_constraint DROP COLUMN IF EXISTS threshold;
 
 CREATE TABLE IF NOT EXISTS cx_sod_role (
     constraint_name VARCHAR(64) NOT NULL REFERENCES cx_sod_constraint (name) ON DELETE CASCADE,

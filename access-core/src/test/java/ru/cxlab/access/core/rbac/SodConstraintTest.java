@@ -15,11 +15,10 @@ class SodConstraintTest {
     private final Role auditor = new Role("Auditor");
     private final Role employee = new Role("Employee");
 
-    private final SodConstraint financeSod = new SodConstraint(
-            "finance", SodKind.STATIC, Set.of("Accountant", "FinancialController"), 2);
+    private final SodConstraint financeSod = new SodConstraint("finance", Set.of("Accountant", "FinancialController"));
 
     @Test
-    @DisplayName("«Бухгалтер» и «Финансовый контролер» вместе нарушают ограничение с порогом 2")
+    @DisplayName("«Бухгалтер» и «Финансовый контролер» вместе нарушают ограничение")
     void violatedByBothRoles() {
         assertTrue(financeSod.isViolatedBy(Set.of(accountant, controller)));
     }
@@ -51,28 +50,22 @@ class SodConstraintTest {
     }
 
     @Test
-    @DisplayName("Порог: 2 роли из 3 не нарушают ограничение с порогом 3, а 3 из 3 — нарушают")
-    void threshold() {
-        SodConstraint threeOfThree = new SodConstraint(
-                "triple", SodKind.STATIC, Set.of("Accountant", "FinancialController", "Auditor"), 3);
+    @DisplayName("В ограничении из трех ролей конфликтует любая пара")
+    void anyPairOfThreeConflicts() {
+        SodConstraint triple = new SodConstraint("triple", Set.of("Accountant", "FinancialController", "Auditor"));
 
-        assertFalse(threeOfThree.isViolatedBy(Set.of(accountant, controller)));
-        assertTrue(threeOfThree.isViolatedBy(Set.of(accountant, controller, auditor)));
+        assertTrue(triple.isViolatedBy(Set.of(accountant, auditor)));
+        assertTrue(triple.isViolatedBy(Set.of(controller, auditor)));
+        assertFalse(triple.isViolatedBy(Set.of(auditor, employee)));
     }
 
     @Test
-    @DisplayName("Некорректные ограничения отклоняются: меньше 2 ролей, порог вне 2..n, пустое имя")
+    @DisplayName("Некорректные ограничения отклоняются: меньше 2 ролей, пустое имя, пустое имя роли")
     void validation() {
-        assertThrows(IllegalArgumentException.class,
-                () -> new SodConstraint("x", SodKind.STATIC, Set.of("Accountant"), 2));
-        assertThrows(IllegalArgumentException.class,
-                () -> new SodConstraint("x", SodKind.STATIC, Set.of("A", "B"), 1));
-        assertThrows(IllegalArgumentException.class,
-                () -> new SodConstraint("x", SodKind.STATIC, Set.of("A", "B"), 3));
-        assertThrows(IllegalArgumentException.class,
-                () -> new SodConstraint(" ", SodKind.STATIC, Set.of("A", "B"), 2));
-        assertThrows(NullPointerException.class,
-                () -> new SodConstraint("x", null, Set.of("A", "B"), 2));
+        assertThrows(IllegalArgumentException.class, () -> new SodConstraint("x", Set.of("Accountant")));
+        assertThrows(IllegalArgumentException.class, () -> new SodConstraint(" ", Set.of("A", "B")));
+        assertThrows(IllegalArgumentException.class, () -> new SodConstraint("x", Set.of("A", " ")));
+        assertThrows(NullPointerException.class, () -> new SodConstraint("x", null));
     }
 
     @Test

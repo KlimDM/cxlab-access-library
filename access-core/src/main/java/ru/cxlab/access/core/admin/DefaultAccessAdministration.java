@@ -1,7 +1,9 @@
 package ru.cxlab.access.core.admin;
 
 import java.time.Clock;
+import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -35,7 +37,6 @@ import ru.cxlab.access.core.rbac.RoleAssignmentRepository;
 import ru.cxlab.access.core.rbac.RoleRepository;
 import ru.cxlab.access.core.rbac.SodConstraint;
 import ru.cxlab.access.core.rbac.SodConstraintRepository;
-import ru.cxlab.access.core.rbac.SodKind;
 
 public final class DefaultAccessAdministration implements AccessAdministration {
 
@@ -201,18 +202,31 @@ public final class DefaultAccessAdministration implements AccessAdministration {
     }
 
     @Override
+    public List<Account> accounts() {
+        return List.copyOf(accounts.findAll());
+    }
+
+    @Override
+    public Collection<Role> roles() {
+        return List.copyOf(roles.findAll());
+    }
+
+    @Override
+    public Collection<SodConstraint> sodConstraints() {
+        return List.copyOf(sodConstraints.findAll());
+    }
+
+    @Override
     public synchronized void addSodConstraint(String actor, SodConstraint constraint) {
         Objects.requireNonNull(constraint, "constraint");
-        audited(actor, AuditEventType.SOD_CHANGED, sod(constraint.name()), "add(" + constraint.kind() + ")", () -> {
+        audited(actor, AuditEventType.SOD_CHANGED, sod(constraint.name()), "add", () -> {
             if (sodConstraints.findByName(constraint.name()).isPresent()) {
                 throw new DuplicateSodConstraintException(constraint.name());
             }
             constraint.roles().forEach(this::requireRole);
-            if (constraint.kind() == SodKind.STATIC) {
-                for (Set<String> assigned : assignments.findAll().values()) {
-                    if (constraint.isViolatedBy(resolve(assigned))) {
-                        throw new SodConflictException(constraint.name());
-                    }
+            for (Set<String> assigned : assignments.findAll().values()) {
+                if (constraint.isViolatedBy(resolve(assigned))) {
+                    throw new SodConflictException(constraint.name());
                 }
             }
             sodConstraints.save(constraint);
@@ -255,7 +269,6 @@ public final class DefaultAccessAdministration implements AccessAdministration {
     private Optional<SodConstraint> staticViolation(Set<String> roleNames) {
         Set<Role> resolved = resolve(roleNames);
         return sodConstraints.findAll().stream()
-                .filter(constraint -> constraint.kind() == SodKind.STATIC)
                 .filter(constraint -> constraint.isViolatedBy(resolved))
                 .findFirst();
     }

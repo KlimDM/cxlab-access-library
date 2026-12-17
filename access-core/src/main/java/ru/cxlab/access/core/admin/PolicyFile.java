@@ -19,7 +19,6 @@ import ru.cxlab.access.core.account.AccountRepository;
 import ru.cxlab.access.core.exception.PolicyFileException;
 import ru.cxlab.access.core.rbac.Permission;
 import ru.cxlab.access.core.rbac.SodConstraint;
-import ru.cxlab.access.core.rbac.SodKind;
 
 public final class PolicyFile {
 
@@ -191,18 +190,7 @@ public final class PolicyFile {
     }
 
     private static SodConstraint sodConstraint(String name, String value) {
-        int colon = value.indexOf(':');
-        if (colon <= 0) {
-            throw new IllegalArgumentException("SoD must look like 'KIND threshold: role1, role2'");
-        }
-        String[] head = value.substring(0, colon).strip().split("\\s+");
-        if (head.length != 2) {
-            throw new IllegalArgumentException("SoD must look like 'KIND threshold: role1, role2'");
-        }
-        SodKind kind = SodKind.valueOf(head[0]);
-        int threshold = Integer.parseInt(head[1]);
-        return new SodConstraint(name, kind, new LinkedHashSet<>(nonEmptyList(value.substring(colon + 1))),
-                threshold);
+        return new SodConstraint(name, new LinkedHashSet<>(nonEmptyList(value)));
     }
 
     private static UserEntry user(String login, String value) {

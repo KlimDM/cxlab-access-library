@@ -3,7 +3,9 @@ package ru.cxlab.access.jdbc;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -25,6 +27,8 @@ final class JdbcAccountRepository implements AccountRepository {
     private static final String SELECT_BY_ID = "SELECT id, login, state, password_hash FROM cx_account WHERE id = ?";
     private static final String SELECT_BY_LOGIN = "SELECT id, login, state, password_hash FROM cx_account "
             + "WHERE login_key = ?";
+    private static final String SELECT_ALL = "SELECT id, login, state, password_hash FROM cx_account "
+            + "ORDER BY login_key";
     private static final String SELECT_ATTRIBUTES = "SELECT attr_name, attr_value FROM cx_account_attribute "
             + "WHERE account_id = ?";
     private static final String DELETE = "DELETE FROM cx_account WHERE id = ?";
@@ -72,6 +76,17 @@ final class JdbcAccountRepository implements AccountRepository {
         Objects.requireNonNull(login, "login");
         String key = LoginFormat.normalize(login);
         return jdbc.transaction(connection -> load(connection, Jdbc.single(connection, SELECT_BY_LOGIN, Row::of, key)));
+    }
+
+    @Override
+    public List<Account> findAll() {
+        return jdbc.transaction(connection -> {
+            List<Account> result = new ArrayList<>();
+            for (Row row : Jdbc.query(connection, SELECT_ALL, Row::of)) {
+                load(connection, Optional.of(row)).ifPresent(result::add);
+            }
+            return List.copyOf(result);
+        });
     }
 
     @Override

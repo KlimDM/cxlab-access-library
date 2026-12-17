@@ -59,7 +59,7 @@ class AttributeRulePolicyTest {
     private final DefaultAccessAdministration admin = new DefaultAccessAdministration(
             accounts, roles, assignments, sodConstraints, rules, auditLog, CLOCK);
     private final DefaultPolicyDecisionPoint pdp = new DefaultPolicyDecisionPoint(
-            accounts, roles, assignments, sodConstraints, rules, auditLog, CLOCK);
+            accounts, roles, assignments, rules, auditLog, CLOCK);
 
     private final Map<String, Map<String, String>> requestsInStorage = new HashMap<>();
     private final AttributeProvider pip = (type, id) -> requestsInStorage.get(id);
@@ -80,7 +80,7 @@ class AttributeRulePolicyTest {
         admin.assignRole(ADMIN, ivanov, "Employee");
 
         DefaultRoleActivationGuard guard = new DefaultRoleActivationGuard(
-                accounts, roles, assignments, sodConstraints, auditLog, CLOCK);
+                accounts, roles, assignments, auditLog, CLOCK);
         ivanovSession = new Session("s1", ivanov, guard, CLOCK);
         ivanovSession.activateRole("Employee");
 
@@ -161,7 +161,7 @@ class AttributeRulePolicyTest {
     @DisplayName("Сбой хранилища правил — запрет EVALUATION_ERROR")
     void ruleStorageFailureDenied() {
         DefaultPolicyDecisionPoint brokenPdp = new DefaultPolicyDecisionPoint(
-                accounts, roles, assignments, sodConstraints, new FailingRuleRepository(), auditLog, CLOCK);
+                accounts, roles, assignments, new FailingRuleRepository(), auditLog, CLOCK);
 
         Decision decision = brokenPdp.decide(
                 AccessRequests.build(pip, ivanovSession, "request", "17", "update", Map.of()));

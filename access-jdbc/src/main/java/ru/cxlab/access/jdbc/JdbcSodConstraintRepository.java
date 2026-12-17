@@ -12,19 +12,15 @@ import java.util.Set;
 import javax.sql.DataSource;
 import ru.cxlab.access.core.rbac.SodConstraint;
 import ru.cxlab.access.core.rbac.SodConstraintRepository;
-import ru.cxlab.access.core.rbac.SodKind;
 
 final class JdbcSodConstraintRepository implements SodConstraintRepository {
 
     private static final String DELETE = "DELETE FROM cx_sod_constraint WHERE name = ?";
-    private static final String INSERT = "INSERT INTO cx_sod_constraint (name, kind, threshold) VALUES (?, ?, ?)";
+    private static final String INSERT = "INSERT INTO cx_sod_constraint (name) VALUES (?)";
     private static final String INSERT_ROLE = "INSERT INTO cx_sod_role (constraint_name, role_name) VALUES (?, ?)";
-    private static final String SELECT_ONE = "SELECT name, kind, threshold FROM cx_sod_constraint WHERE name = ?";
-    private static final String SELECT_ALL = "SELECT name, kind, threshold FROM cx_sod_constraint ORDER BY name";
+    private static final String SELECT_ONE = "SELECT name FROM cx_sod_constraint WHERE name = ?";
+    private static final String SELECT_ALL = "SELECT name FROM cx_sod_constraint ORDER BY name";
     private static final String SELECT_ROLES = "SELECT role_name FROM cx_sod_role WHERE constraint_name = ?";
-
-    private record Row(String name, String kind, int threshold) {
-    }
 
     private final Jdbc jdbc;
 
@@ -37,7 +33,7 @@ final class JdbcSodConstraintRepository implements SodConstraintRepository {
         Objects.requireNonNull(constraint, "constraint");
         jdbc.transaction(connection -> {
             Jdbc.update(connection, DELETE, constraint.name());
-            Jdbc.update(connection, INSERT, constraint.name(), constraint.kind().name(), constraint.threshold());
+            Jdbc.update(connection, INSERT, constraint.name());
             for (String role : constraint.roles()) {
                 Jdbc.update(connection, INSERT_ROLE, constraint.name(), role);
             }
@@ -49,8 +45,8 @@ final class JdbcSodConstraintRepository implements SodConstraintRepository {
     public Optional<SodConstraint> findByName(String name) {
         Objects.requireNonNull(name, "name");
         return jdbc.transaction(connection -> {
-            Optional<Row> row = Jdbc.single(connection, SELECT_ONE, JdbcSodConstraintRepository::row, name);
-            return row.isEmpty() ? Optional.empty() : Optional.of(toConstraint(connection, row.get()));
+            Optional<String> found = Jdbc.single(connection, SELECT_ONE, rs -> rs.getString(1), name);
+            return found.isEmpty() ? Optional.empty() : Optional.of(toConstraint(connection, found.get()));
         });
     }
 
@@ -58,8 +54,8 @@ final class JdbcSodConstraintRepository implements SodConstraintRepository {
     public Collection<SodConstraint> findAll() {
         return jdbc.transaction(connection -> {
             List<SodConstraint> result = new ArrayList<>();
-            for (Row row : Jdbc.query(connection, SELECT_ALL, JdbcSodConstraintRepository::row)) {
-                result.add(toConstraint(connection, row));
+            for (String name : Jdbc.query(connection, SELECT_ALL, rs -> rs.getString(1))) {
+                result.add(toConstraint(connection, name));
             }
             return List.copyOf(result);
         });
@@ -71,12 +67,8 @@ final class JdbcSodConstraintRepository implements SodConstraintRepository {
         jdbc.update(DELETE, name);
     }
 
-    private static Row row(java.sql.ResultSet rs) throws SQLException {
-        return new Row(rs.getString(1), rs.getString(2), rs.getInt(3));
-    }
-
-    private static SodConstraint toConstraint(Connection connection, Row row) throws SQLException {
-        Set<String> roles = new HashSet<>(Jdbc.query(connection, SELECT_ROLES, rs -> rs.getString(1), row.name()));
-        return new SodConstraint(row.name(), SodKind.valueOf(row.kind()), roles, row.threshold());
+    private static SodConstraint toConstraint(Connection connection, String name) throws SQLException {
+        Set<String> roles = new HashSet<>(Jdbc.query(connection, SELECT_ROLES, rs -> rs.getString(1), name));
+        return new SodConstraint(name, roles);
     }
 }

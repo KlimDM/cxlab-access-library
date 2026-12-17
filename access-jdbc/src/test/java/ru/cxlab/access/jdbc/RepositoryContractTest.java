@@ -9,6 +9,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.sql.DataSource;
@@ -23,7 +24,6 @@ import ru.cxlab.access.core.audit.AuditRecord;
 import ru.cxlab.access.core.rbac.Permission;
 import ru.cxlab.access.core.rbac.Role;
 import ru.cxlab.access.core.rbac.SodConstraint;
-import ru.cxlab.access.core.rbac.SodKind;
 import ru.cxlab.access.token.AccessToken;
 
 abstract class RepositoryContractTest {
@@ -64,6 +64,11 @@ abstract class RepositoryContractTest {
         assertEquals(Map.of("department", "sales", "manager", "sidorov"), loaded.attributes());
         assertEquals("$argon2id$v=19$m=1024,t=1,p=1$c2FsdA$aGFzaA", loaded.passwordHash().orElseThrow());
         assertEquals(AccountState.BLOCKED, loaded.state());
+        accounts.save(new Account("a-2", "ivanov", Map.of("department", "finance")));
+        assertEquals(List.of("DSKlimenko", "ivanov"), accounts.findAll().stream().map(Account::login).toList(),
+                "все учетные записи по логину");
+        assertEquals(Map.of("department", "finance"), accounts.findAll().get(1).attributes());
+        accounts.delete("a-2");
         accounts.delete("a-1");
         assertTrue(accounts.findById("a-1").isEmpty());
     }
@@ -103,10 +108,10 @@ abstract class RepositoryContractTest {
     @DisplayName("Ограничения разделения обязанностей")
     void sodConstraints() {
         JdbcSodConstraintRepository sod = new JdbcSodConstraintRepository(dataSource);
-        sod.save(new SodConstraint("payments", SodKind.STATIC, Set.of("Accountant", "Controller"), 2));
-        sod.save(new SodConstraint("audit", SodKind.DYNAMIC, Set.of("Accountant", "Auditor"), 2));
+        sod.save(new SodConstraint("payments", Set.of("Accountant", "Controller")));
+        sod.save(new SodConstraint("audit", Set.of("Accountant", "Auditor")));
 
-        assertEquals(SodKind.DYNAMIC, sod.findByName("audit").orElseThrow().kind());
+        assertEquals(Set.of("Accountant", "Auditor"), sod.findByName("audit").orElseThrow().roles());
         assertEquals(Set.of("Accountant", "Controller"), sod.findByName("payments").orElseThrow().roles());
         sod.delete("audit");
         assertEquals(1, sod.findAll().size());

@@ -26,7 +26,6 @@ import ru.cxlab.access.core.memory.InMemoryRoleAssignmentRepository;
 import ru.cxlab.access.core.memory.InMemoryRoleRepository;
 import ru.cxlab.access.core.memory.InMemorySodConstraintRepository;
 import ru.cxlab.access.core.rbac.SodConstraint;
-import ru.cxlab.access.core.rbac.SodKind;
 
 class StaticSodAdministrationTest {
 
@@ -44,8 +43,8 @@ class StaticSodAdministrationTest {
 
     private String ivanov;
 
-    private static SodConstraint finance(SodKind kind) {
-        return new SodConstraint("finance", kind, Set.of("Accountant", "FinancialController"), 2);
+    private static SodConstraint finance() {
+        return new SodConstraint("finance", Set.of("Accountant", "FinancialController"));
     }
 
     private AuditRecord lastRecord() {
@@ -65,7 +64,7 @@ class StaticSodAdministrationTest {
     @Test
     @DisplayName("Нельзя назначить конфликтующие роли; назначение не создается, отказ в журнале")
     void conflictingAssignmentRejected() {
-        admin.addSodConstraint(ADMIN, finance(SodKind.STATIC));
+        admin.addSodConstraint(ADMIN, finance());
         admin.assignRole(ADMIN, ivanov, "Accountant");
 
         assertThrows(SodConflictException.class, () -> admin.assignRole(ADMIN, ivanov, "FinancialController"));
@@ -79,7 +78,7 @@ class StaticSodAdministrationTest {
     @DisplayName("Конфликт через наследование — роль, наследующая «Бухгалтера», конфликтует с контролером")
     void conflictThroughInheritanceRejected() {
         admin.addInheritance(ADMIN, "ChiefAccountant", "Accountant");
-        admin.addSodConstraint(ADMIN, finance(SodKind.STATIC));
+        admin.addSodConstraint(ADMIN, finance());
         admin.assignRole(ADMIN, ivanov, "FinancialController");
 
         assertThrows(SodConflictException.class, () -> admin.assignRole(ADMIN, ivanov, "ChiefAccountant"));
@@ -88,7 +87,7 @@ class StaticSodAdministrationTest {
     @Test
     @DisplayName("Роли вне ограничения назначаются без помех")
     void unrelatedRolesAllowed() {
-        admin.addSodConstraint(ADMIN, finance(SodKind.STATIC));
+        admin.addSodConstraint(ADMIN, finance());
         admin.assignRole(ADMIN, ivanov, "Accountant");
         admin.assignRole(ADMIN, ivanov, "Employee");
 
@@ -96,22 +95,12 @@ class StaticSodAdministrationTest {
     }
 
     @Test
-    @DisplayName("Динамическое ограничение не мешает назначению — оно проверяется при активации в сеансе")
-    void dynamicConstraintDoesNotBlockAssignment() {
-        admin.addSodConstraint(ADMIN, finance(SodKind.DYNAMIC));
-        admin.assignRole(ADMIN, ivanov, "Accountant");
-        admin.assignRole(ADMIN, ivanov, "FinancialController");
-
-        assertEquals(Set.of("Accountant", "FinancialController"), admin.assignedRoles(ivanov));
-    }
-
-    @Test
-    @DisplayName("Новое статическое ограничение, противоречащее существующим назначениям, отклоняется")
+    @DisplayName("Новое ограничение, противоречащее существующим назначениям, отклоняется")
     void constraintContradictingAssignmentsRejected() {
         admin.assignRole(ADMIN, ivanov, "Accountant");
         admin.assignRole(ADMIN, ivanov, "FinancialController");
 
-        assertThrows(SodConflictException.class, () -> admin.addSodConstraint(ADMIN, finance(SodKind.STATIC)));
+        assertThrows(SodConflictException.class, () -> admin.addSodConstraint(ADMIN, finance()));
 
         assertTrue(sodConstraints.findByName("finance").isEmpty());
         assertEquals("DENIED:SOD_CONFLICT", lastRecord().result());
@@ -120,7 +109,7 @@ class StaticSodAdministrationTest {
     @Test
     @DisplayName("Наследование, создающее конфликт у существующего пользователя, отклоняется и откатывается")
     void inheritanceCreatingConflictRejectedAndRolledBack() {
-        admin.addSodConstraint(ADMIN, finance(SodKind.STATIC));
+        admin.addSodConstraint(ADMIN, finance());
         admin.assignRole(ADMIN, ivanov, "ChiefAccountant");
         admin.assignRole(ADMIN, ivanov, "FinancialController");
 
@@ -144,9 +133,9 @@ class StaticSodAdministrationTest {
     @Test
     @DisplayName("Добавление и удаление ограничения пишутся в журнал; после удаления назначение разрешено")
     void addAndRemoveConstraint() {
-        admin.addSodConstraint(ADMIN, finance(SodKind.STATIC));
+        admin.addSodConstraint(ADMIN, finance());
         assertEquals(new AuditRecord(NOW, AuditEventType.SOD_CHANGED, ADMIN,
-                "sod:finance", "add(STATIC)", "SUCCESS"), lastRecord());
+                "sod:finance", "add", "SUCCESS"), lastRecord());
 
         admin.removeSodConstraint(ADMIN, "finance");
         assertEquals(new AuditRecord(NOW, AuditEventType.SOD_CHANGED, ADMIN,
@@ -161,12 +150,12 @@ class StaticSodAdministrationTest {
     @DisplayName("Ограничение с несуществующей ролью, повторное имя и удаление неизвестного отклоняются")
     void invalidConstraintOperationsRejected() {
         SodConstraint withUnknownRole = new SodConstraint(
-                "bad", SodKind.STATIC, Set.of("Accountant", "Missing"), 2);
+                "bad", Set.of("Accountant", "Missing"));
         assertThrows(UnknownRoleException.class, () -> admin.addSodConstraint(ADMIN, withUnknownRole));
 
-        admin.addSodConstraint(ADMIN, finance(SodKind.STATIC));
+        admin.addSodConstraint(ADMIN, finance());
         assertThrows(DuplicateSodConstraintException.class,
-                () -> admin.addSodConstraint(ADMIN, finance(SodKind.DYNAMIC)));
+                () -> admin.addSodConstraint(ADMIN, finance()));
         assertEquals("DENIED:DUPLICATE_SOD", lastRecord().result());
 
         assertThrows(UnknownSodConstraintException.class, () -> admin.removeSodConstraint(ADMIN, "missing"));

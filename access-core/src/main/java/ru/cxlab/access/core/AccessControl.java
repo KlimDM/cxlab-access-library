@@ -92,9 +92,9 @@ public final class AccessControl {
         this.clock = p.clock();
         this.crypto = p.crypto();
         this.activationGuard = new DefaultRoleActivationGuard(p.accounts(), p.roles(), p.assignments(),
-                p.sodConstraints(), p.auditLog(), p.clock());
+                p.auditLog(), p.clock());
         this.decisionPoint = new DefaultPolicyDecisionPoint(p.accounts(), p.roles(), p.assignments(),
-                p.sodConstraints(), p.attributeRules(), p.auditLog(), p.clock());
+                p.attributeRules(), p.auditLog(), p.clock());
         this.passwords = new PasswordService(p.accounts(), p.crypto().passwordHasher(), p.passwordPolicy(),
                 p.auditLog(), p.clock());
         this.identityVerifier = new PasswordIdentityVerifier(p.accounts(), p.crypto().passwordHasher(),

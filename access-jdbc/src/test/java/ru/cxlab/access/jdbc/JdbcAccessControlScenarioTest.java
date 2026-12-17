@@ -35,7 +35,7 @@ class JdbcAccessControlScenarioTest {
             [inherits]
             Manager = Employee
             [sod]
-            hr-payments = STATIC 2: HrClerk, Accountant
+            hr-payments = HrClerk, Accountant
             [users]
             ivanov  = Employee | department=finance, manager=sidorov
             sidorov = Manager  | department=finance

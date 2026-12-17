@@ -33,12 +33,11 @@ class DefaultRoleActivationGuardTest {
     private final InMemoryAccountRepository accounts = new InMemoryAccountRepository();
     private final InMemoryRoleRepository roles = new InMemoryRoleRepository();
     private final InMemoryRoleAssignmentRepository assignments = new InMemoryRoleAssignmentRepository();
-    private final InMemorySodConstraintRepository sodConstraints = new InMemorySodConstraintRepository();
     private final InMemoryAuditLog auditLog = new InMemoryAuditLog();
-    private final DefaultAccessAdministration admin = new DefaultAccessAdministration(
-            accounts, roles, assignments, sodConstraints, new InMemoryAttributeRuleRepository(), auditLog, CLOCK);
+    private final DefaultAccessAdministration admin = new DefaultAccessAdministration(accounts, roles, assignments,
+            new InMemorySodConstraintRepository(), new InMemoryAttributeRuleRepository(), auditLog, CLOCK);
     private final DefaultRoleActivationGuard guard = new DefaultRoleActivationGuard(
-            accounts, roles, assignments, sodConstraints, auditLog, CLOCK);
+            accounts, roles, assignments, auditLog, CLOCK);
 
     private String ivanov;
     private Session session;
@@ -46,17 +45,11 @@ class DefaultRoleActivationGuardTest {
     @BeforeEach
     void setUp() {
         admin.createRole(ADMIN, "Accountant");
-        admin.createRole(ADMIN, "FinancialController");
-        admin.createRole(ADMIN, "ChiefAccountant");
         admin.createRole(ADMIN, "Employee");
-        admin.addInheritance(ADMIN, "ChiefAccountant", "Accountant");
-        admin.addSodConstraint(ADMIN, new SodConstraint(
-                "finance", SodKind.DYNAMIC, Set.of("Accountant", "FinancialController"), 2));
+        admin.createRole(ADMIN, "Auditor");
 
         ivanov = admin.createAccount(ADMIN, "ivanov", Map.of()).id();
         admin.assignRole(ADMIN, ivanov, "Accountant");
-        admin.assignRole(ADMIN, ivanov, "FinancialController");
-        admin.assignRole(ADMIN, ivanov, "ChiefAccountant");
         admin.assignRole(ADMIN, ivanov, "Employee");
 
         session = new Session("s1", ivanov, guard, CLOCK);
@@ -68,41 +61,8 @@ class DefaultRoleActivationGuardTest {
     }
 
     @Test
-    @DisplayName("Нельзя одновременно активировать конфликтующие роли; отказ в журнале")
-    void conflictingActivationDenied() {
-        session.activateRole("Accountant");
-
-        RoleActivationDeniedException error = assertThrows(RoleActivationDeniedException.class,
-                () -> session.activateRole("FinancialController"));
-
-        assertEquals("SOD_CONFLICT", error.reasonCode());
-        assertEquals(Set.of("Accountant"), session.activeRoles());
-        assertEquals(new AuditRecord(NOW, AuditEventType.ROLE_ACTIVATION_DENIED, "account:" + ivanov,
-                "role:FinancialController", "activate", "DENIED:SOD_CONFLICT"), lastRecord());
-    }
-
-    @Test
-    @DisplayName("После деактивации конфликтующей роли другую можно активировать (замещение)")
-    void activationAllowedAfterDeactivation() {
-        session.activateRole("Accountant");
-        session.deactivateRole("Accountant");
-
-        session.activateRole("FinancialController");
-
-        assertEquals(Set.of("FinancialController"), session.activeRoles());
-    }
-
-    @Test
-    @DisplayName("DSD учитывает наследование — «Главный бухгалтер» содержит «Бухгалтера»")
-    void conflictThroughInheritance() {
-        session.activateRole("FinancialController");
-
-        assertThrows(RoleActivationDeniedException.class, () -> session.activateRole("ChiefAccountant"));
-    }
-
-    @Test
-    @DisplayName("Роли вне ограничения активируются вместе с конфликтующей")
-    void unrelatedRoleAllowed() {
+    @DisplayName("Все назначенные роли активируются в одном сеансе")
+    void assignedRolesActivated() {
         session.activateRole("Accountant");
         session.activateRole("Employee");
 
@@ -110,15 +70,26 @@ class DefaultRoleActivationGuardTest {
     }
 
     @Test
-    @DisplayName("Активировать можно только назначенную роль; актуальные назначения берутся из хранилища")
-    void onlyAssignedRole() {
+    @DisplayName("Не назначенную роль активировать нельзя; отказ в журнале")
+    void notAssignedRoleDenied() {
+        RoleActivationDeniedException error = assertThrows(RoleActivationDeniedException.class,
+                () -> session.activateRole("Auditor"));
+
+        assertEquals("NOT_ASSIGNED", error.reasonCode());
+        assertEquals(Set.of(), session.activeRoles());
+        assertEquals(new AuditRecord(NOW, AuditEventType.ROLE_ACTIVATION_DENIED, "account:" + ivanov,
+                "role:Auditor", "activate", "DENIED:NOT_ASSIGNED"), lastRecord());
+    }
+
+    @Test
+    @DisplayName("Актуальные назначения берутся из хранилища: снятую роль активировать нельзя")
+    void revokedRoleDenied() {
         admin.revokeRole(ADMIN, ivanov, "Employee");
 
         RoleActivationDeniedException error = assertThrows(RoleActivationDeniedException.class,
                 () -> session.activateRole("Employee"));
 
         assertEquals("NOT_ASSIGNED", error.reasonCode());
-        assertEquals("DENIED:NOT_ASSIGNED", lastRecord().result());
     }
 
     @Test
@@ -141,17 +112,5 @@ class DefaultRoleActivationGuardTest {
                 () -> session.activateRole("Employee"));
 
         assertEquals("ACCOUNT_INACTIVE", error.reasonCode());
-    }
-
-    @Test
-    @DisplayName("Статическое ограничение на активацию не влияет — оно действует при назначении")
-    void staticConstraintIgnoredOnActivation() {
-        sodConstraints.save(new SodConstraint(
-                "static-pair", SodKind.STATIC, Set.of("Employee", "Accountant"), 2));
-
-        session.activateRole("Employee");
-        session.activateRole("Accountant");
-
-        assertEquals(Set.of("Employee", "Accountant"), session.activeRoles());
     }
 }

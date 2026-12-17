@@ -8,6 +8,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import ru.cxlab.access.core.rbac.SodConstraint;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
@@ -265,4 +266,18 @@ class DefaultAccessAdministrationTest {
         assertThrows(IllegalArgumentException.class, () -> admin.createRole(" ", "Employee"));
         assertThrows(NullPointerException.class, () -> admin.createAccount(null, "ivanov", Map.of()));
     }
-}
+
+    @Test
+    @DisplayName("Административный API отдает списки учетных записей, ролей и ограничений на конфликтующие роли")
+    void listsForAdministration() {
+        admin.createRole(ADMIN, "Accountant");
+        admin.createRole(ADMIN, "Auditor");
+        admin.addSodConstraint(ADMIN, new SodConstraint("audit", Set.of("Accountant", "Auditor")));
+        admin.createAccount(ADMIN, "sidorov", Map.of());
+        admin.createAccount(ADMIN, "ivanov", Map.of());
+
+        assertEquals(List.of("ivanov", "sidorov"), admin.accounts().stream().map(Account::login).toList());
+        assertEquals(Set.of("Accountant", "Auditor"),
+                admin.roles().stream().map(Role::name).collect(java.util.stream.Collectors.toSet()));
+        assertEquals(List.of("audit"), admin.sodConstraints().stream().map(SodConstraint::name).toList());
+    }}

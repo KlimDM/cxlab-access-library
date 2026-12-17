@@ -1,5 +1,6 @@
 package ru.cxlab.access.core.account;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface AccountRepository {
@@ -9,6 +10,8 @@ public interface AccountRepository {
     Optional<Account> findById(String id);
 
     Optional<Account> findByLogin(String login);
+
+    List<Account> findAll();
 
     void delete(String id);
 }

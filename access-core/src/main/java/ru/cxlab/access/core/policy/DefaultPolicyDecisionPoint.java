@@ -18,8 +18,6 @@ import ru.cxlab.access.core.policy.condition.TimeWindow;
 import ru.cxlab.access.core.rbac.Role;
 import ru.cxlab.access.core.rbac.RoleAssignmentRepository;
 import ru.cxlab.access.core.rbac.RoleRepository;
-import ru.cxlab.access.core.rbac.SodConstraintRepository;
-import ru.cxlab.access.core.rbac.SodKind;
 
 public final class DefaultPolicyDecisionPoint implements PolicyDecisionPoint {
 
@@ -30,18 +28,16 @@ public final class DefaultPolicyDecisionPoint implements PolicyDecisionPoint {
     private final AccountRepository accounts;
     private final RoleRepository roles;
     private final RoleAssignmentRepository assignments;
-    private final SodConstraintRepository sodConstraints;
     private final AttributeRuleRepository attributeRules;
     private final AuditLog auditLog;
     private final Clock clock;
 
     public DefaultPolicyDecisionPoint(AccountRepository accounts, RoleRepository roles,
-            RoleAssignmentRepository assignments, SodConstraintRepository sodConstraints,
-            AttributeRuleRepository attributeRules, AuditLog auditLog, Clock clock) {
+            RoleAssignmentRepository assignments, AttributeRuleRepository attributeRules, AuditLog auditLog,
+            Clock clock) {
         this.accounts = Objects.requireNonNull(accounts, "accounts");
         this.roles = Objects.requireNonNull(roles, "roles");
         this.assignments = Objects.requireNonNull(assignments, "assignments");
-        this.sodConstraints = Objects.requireNonNull(sodConstraints, "sodConstraints");
         this.attributeRules = Objects.requireNonNull(attributeRules, "attributeRules");
         this.auditLog = Objects.requireNonNull(auditLog, "auditLog");
         this.clock = Objects.requireNonNull(clock, "clock");
@@ -81,13 +77,6 @@ public final class DefaultPolicyDecisionPoint implements PolicyDecisionPoint {
         for (String name : effectiveRoleNames) {
             effectiveRoles.add(roles.findByName(name)
                     .orElseThrow(() -> new IllegalStateException("active role does not exist")));
-        }
-
-        boolean sodViolated = sodConstraints.findAll().stream()
-                .filter(constraint -> constraint.kind() == SodKind.DYNAMIC)
-                .anyMatch(constraint -> constraint.isViolatedBy(effectiveRoles));
-        if (sodViolated) {
-            return Decision.deny(DecisionReason.SOD_CONFLICT);
         }
 
         String resourceType = request.resource().type();

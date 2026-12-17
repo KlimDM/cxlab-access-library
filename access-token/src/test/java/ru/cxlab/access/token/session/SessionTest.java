@@ -52,7 +52,7 @@ class SessionTest {
     void deniedActivationLeavesStateUnchanged() {
         RoleActivationGuard denyController = (accountId, active, candidate) -> {
             if (candidate.equals("FinancialController")) {
-                throw new RoleActivationDeniedException("SOD_CONFLICT", "denied");
+                throw new RoleActivationDeniedException("NOT_ASSIGNED", "denied");
             }
         };
         Session session = new Session("s1", "acc1", denyController, clock);
@@ -61,7 +61,7 @@ class SessionTest {
         RoleActivationDeniedException error = assertThrows(RoleActivationDeniedException.class,
                 () -> session.activateRole("FinancialController"));
 
-        assertEquals("SOD_CONFLICT", error.reasonCode());
+        assertEquals("NOT_ASSIGNED", error.reasonCode());
         assertEquals(Set.of("Accountant"), session.activeRoles());
     }
 

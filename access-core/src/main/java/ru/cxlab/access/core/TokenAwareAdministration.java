@@ -1,6 +1,8 @@
 package ru.cxlab.access.core;
 
 import java.time.Clock;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -11,6 +13,7 @@ import ru.cxlab.access.core.audit.AuditLog;
 import ru.cxlab.access.core.audit.AuditRecord;
 import ru.cxlab.access.core.policy.AttributeRule;
 import ru.cxlab.access.core.rbac.Permission;
+import ru.cxlab.access.core.rbac.Role;
 import ru.cxlab.access.core.rbac.SodConstraint;
 import ru.cxlab.access.token.TokenService;
 import ru.cxlab.access.token.session.SessionManager;
@@ -94,6 +97,21 @@ final class TokenAwareAdministration implements AccessAdministration {
     @Override
     public Set<String> assignedRoles(String accountId) {
         return delegate.assignedRoles(accountId);
+    }
+
+    @Override
+    public List<Account> accounts() {
+        return delegate.accounts();
+    }
+
+    @Override
+    public Collection<Role> roles() {
+        return delegate.roles();
+    }
+
+    @Override
+    public Collection<SodConstraint> sodConstraints() {
+        return delegate.sodConstraints();
     }
 
     @Override

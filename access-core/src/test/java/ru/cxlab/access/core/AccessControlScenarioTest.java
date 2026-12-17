@@ -34,13 +34,11 @@ import ru.cxlab.access.core.policy.condition.AttributeSource;
 import ru.cxlab.access.core.policy.condition.SubjectEqualsResource;
 import ru.cxlab.access.core.rbac.Permission;
 import ru.cxlab.access.core.rbac.SodConstraint;
-import ru.cxlab.access.core.rbac.SodKind;
 import ru.cxlab.access.crypto.CryptoServices;
 import ru.cxlab.access.crypto.config.CryptoSettings;
 import ru.cxlab.access.token.exception.InvalidTokenException;
 import ru.cxlab.access.token.TokenFailure;
 import ru.cxlab.access.token.TokenSettings;
-import ru.cxlab.access.token.exception.RoleActivationDeniedException;
 
 class AccessControlScenarioTest {
 
@@ -77,9 +75,7 @@ class AccessControlScenarioTest {
         admin.grantPermission(ADMIN, "Auditor", new Permission("payment", "read"));
 
         admin.addSodConstraint(ADMIN, new SodConstraint(
-                "payment-approval", SodKind.STATIC, Set.of("Accountant", "FinancialController"), 2));
-        admin.addSodConstraint(ADMIN, new SodConstraint(
-                "payment-audit", SodKind.DYNAMIC, Set.of("Accountant", "Auditor"), 2));
+                "payment-approval", Set.of("Accountant", "FinancialController")));
         admin.addAttributeRule(ADMIN, new AttributeRule("author-edits-draft",
                 new RuleTarget("request", "update"),
                 AllOf.of(new SubjectEqualsResource("id", "authorId"),
@@ -113,7 +109,7 @@ class AccessControlScenarioTest {
     }
 
     @Test
-    @DisplayName("Сценарий главы 3: вход по паролю, токены, роли, правило, SSD, DSD, блокировка, журнал")
+    @DisplayName("Сценарий главы 3: вход по паролю, токены, роли, правило, SoD, блокировка, журнал")
     void endToEndScenario() {
         String ivanovToken = login("ivanov", "Employee");
         String sidorovToken = login("sidorov", "Manager");
@@ -124,12 +120,12 @@ class AccessControlScenarioTest {
         assertEquals(DecisionReason.NO_PERMISSION, decide(ivanovToken, "request", "17", "approve").reason());
         assertTrue(decide(sidorovToken, "request", "17", "approve").permitted());
 
-        String accountantToken = ac.activateRole(ivanovToken, "Accountant");
-        assertThrows(RoleActivationDeniedException.class, () -> ac.activateRole(accountantToken, "Auditor"), "DSD");
-        String auditorToken = ac.activateRole(ac.deactivateRole(accountantToken, "Accountant"), "Auditor");
-        assertTrue(decide(auditorToken, "payment", "5", "read").permitted());
+        String auditorToken = ivanovToken;
+        assertTrue(decide(auditorToken, "payment", "5", "read").permitted(),
+                "Auditor активирован при входе");
 
-        assertThrows(SodConflictException.class, () -> admin.assignRole(ADMIN, ivanov, "FinancialController"), "SSD");
+        assertThrows(SodConflictException.class, () -> admin.assignRole(ADMIN, ivanov, "FinancialController"),
+                "конфликтующие роли");
 
         admin.blockAccount(ADMIN, ivanov);
         assertEquals(TokenFailure.REVOKED, assertThrows(InvalidTokenException.class,
@@ -140,26 +136,25 @@ class AccessControlScenarioTest {
         assertTrue(types.contains(AuditEventType.LOGIN_SUCCEEDED));
         assertTrue(types.contains(AuditEventType.LOGIN_FAILED));
         assertTrue(types.contains(AuditEventType.TOKEN_REVOKED));
-        assertTrue(types.contains(AuditEventType.ROLE_ACTIVATION_DENIED));
+        assertTrue(types.contains(AuditEventType.ROLE_ASSIGNED));
     }
 
     @Test
-    @DisplayName("При входе система активирует назначенные роли, кроме конфликтующих по DSD")
+    @DisplayName("При входе система активирует все назначенные роли")
     void loginActivatesNonConflictingRoles() {
         String token = ac.login("ivanov", PASSWORD.toCharArray(), SOURCE).token();
 
-        assertEquals(Set.of("Accountant", "Employee"), ac.authenticate(token).activeRoles(),
-                "Auditor конфликтует с Accountant (DSD) и не активирован");
+        assertEquals(Set.of("Accountant", "Auditor", "Employee"), ac.authenticate(token).activeRoles());
         assertEquals(Set.of("Manager"),
                 ac.authenticate(ac.login("sidorov", PASSWORD.toCharArray(), SOURCE).token()).activeRoles());
     }
 
     @Test
-    @DisplayName("Смена режима работы (Accountant → Auditor) выпускает новый токен, старый отозван")
+    @DisplayName("Отключение роли в сеансе выпускает новый токен, старый отозван")
     void switchingRoleReissuesToken() {
         String first = ac.login("ivanov", PASSWORD.toCharArray(), SOURCE).token();
 
-        String second = ac.activateRole(ac.deactivateRole(first, "Accountant"), "Auditor");
+        String second = ac.deactivateRole(first, "Accountant");
 
         assertNotEquals(first, second);
         assertEquals(TokenFailure.REVOKED,

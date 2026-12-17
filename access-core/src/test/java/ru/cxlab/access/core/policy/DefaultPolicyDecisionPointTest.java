@@ -11,7 +11,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,8 +28,6 @@ import ru.cxlab.access.core.rbac.DefaultRoleActivationGuard;
 import ru.cxlab.access.core.rbac.Permission;
 import ru.cxlab.access.core.rbac.Role;
 import ru.cxlab.access.core.rbac.RoleRepository;
-import ru.cxlab.access.core.rbac.SodConstraint;
-import ru.cxlab.access.core.rbac.SodKind;
 import ru.cxlab.access.token.session.Session;
 
 class DefaultPolicyDecisionPointTest {
@@ -48,9 +45,9 @@ class DefaultPolicyDecisionPointTest {
     private final DefaultAccessAdministration admin = new DefaultAccessAdministration(
             accounts, roles, assignments, sodConstraints, rules, auditLog, CLOCK);
     private final DefaultRoleActivationGuard guard = new DefaultRoleActivationGuard(
-            accounts, roles, assignments, sodConstraints, auditLog, CLOCK);
+            accounts, roles, assignments, auditLog, CLOCK);
     private final DefaultPolicyDecisionPoint pdp = new DefaultPolicyDecisionPoint(
-            accounts, roles, assignments, sodConstraints, rules, auditLog, CLOCK);
+            accounts, roles, assignments, rules, auditLog, CLOCK);
 
     private String ivanov;
     private Session session;
@@ -145,25 +142,12 @@ class DefaultPolicyDecisionPointTest {
     }
 
     @Test
-    @DisplayName("Если активные роли нарушают DSD (ограничение добавлено позже), — запрет SOD_CONFLICT")
-    void dynamicSodRecheckedOnDecision() {
-        admin.assignRole(ADMIN, ivanov, "Accountant");
-        admin.assignRole(ADMIN, ivanov, "FinancialController");
-        session.activateRole("Accountant");
-        session.activateRole("FinancialController");
-        admin.addSodConstraint(ADMIN, new SodConstraint(
-                "finance", SodKind.DYNAMIC, Set.of("Accountant", "FinancialController"), 2));
-
-        assertEquals(DecisionReason.SOD_CONFLICT, decide("payment", "5", "approve").reason());
-    }
-
-    @Test
     @DisplayName("Исключение при вычислении (сбой хранилища) — запрет EVALUATION_ERROR")
     void evaluationErrorDenied() {
         admin.assignRole(ADMIN, ivanov, "Employee");
         session.activateRole("Employee");
         DefaultPolicyDecisionPoint brokenPdp = new DefaultPolicyDecisionPoint(
-                accounts, new FailingRoleRepository(), assignments, sodConstraints, rules, auditLog, CLOCK);
+                accounts, new FailingRoleRepository(), assignments, rules, auditLog, CLOCK);
 
         Decision decision = brokenPdp.decide(AccessRequest.of(session, Resource.of("request", "17"), "read"));
 
@@ -177,7 +161,7 @@ class DefaultPolicyDecisionPointTest {
         admin.assignRole(ADMIN, ivanov, "Employee");
         session.activateRole("Employee");
         DefaultPolicyDecisionPoint pdpWithBrokenLog = new DefaultPolicyDecisionPoint(
-                accounts, roles, assignments, sodConstraints, rules, new FailingAuditLog(), CLOCK);
+                accounts, roles, assignments, rules, new FailingAuditLog(), CLOCK);
 
         Decision decision = pdpWithBrokenLog.decide(
                 AccessRequest.of(session, Resource.of("request", "17"), "read"));
